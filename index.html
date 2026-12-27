@@ -11,7 +11,7 @@
   --text:#312a4d; --sub:#6b6390;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--text);background:var(--bg);user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--text);background:var(--bg);user-select:none;touch-action:manipulation}
 #app{display:flex;height:100%;width:100%;height:100dvh}
 #stage{flex:1;position:relative;overflow:hidden;background:#ecf4fa}
 canvas{display:block;width:100%;height:100%}
@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radius:8px;color:var(--text);padding:6px 8px;font-size:12px;font-family:inherit}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(246,242,255,.86);backdrop-filter:blur(6px);z-index:10;padding:14px}
 .overlay.hidden{display:none}
-.box{background:linear-gradient(160deg,#ffffff,#f7f2ff);border:1px solid #d8cef2;border-radius:18px;padding:20px;max-width:860px;width:100%;min-width:0;max-height:94%;overflow-y:auto;box-shadow:0 18px 50px rgba(107,75,181,.18)}
+.box{background:linear-gradient(160deg,#ffffff,#f7f2ff);border:1px solid #d8cef2;border-radius:18px;padding:20px;max-width:860px;width:100%;min-width:0;max-height:94%;overflow-y:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;box-shadow:0 18px 50px rgba(107,75,181,.18)}
 .box h2{margin:0 0 6px;text-align:center;font-size:24px;color:#6b4bb5}
 .box .desc{text-align:center;color:var(--sub);font-size:12px;margin-bottom:14px}
 .cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
@@ -124,6 +124,23 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   .legend{display:none}
   .overlay{padding:6px}
 }
+@media(max-width:900px) and (orientation:portrait) and (pointer:coarse){
+  #app{position:fixed;left:0;top:0;width:100dvh;height:100vw;
+    transform:rotate(90deg) translateY(-100%);transform-origin:top left}
+  .legend{display:none}
+  .menu-divider{margin:5px 0}
+  .box{padding:10px 14px;max-height:98%;touch-action:pan-x pan-y}
+  .card{width:min(30dvh,200px);min-height:120px;padding:8px}
+  .menu-card{padding:12px 14px}
+  .menu-hero h2{font-size:20px;margin-bottom:4px}
+  .theme-grid{grid-template-columns:repeat(3,1fr)}
+  #menuChars{grid-template-columns:repeat(4,1fr)}
+  .menu-start button.primary{font-size:14px;padding:8px}
+  #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  #knob{left:28px;top:28px;width:40px;height:40px}
+  #touchbtns{bottom:calc(12px + env(safe-area-inset-bottom))}
+  #touchbtns button{width:56px;height:56px}
+}
 </style>
 </head>
 <body>
@@ -149,7 +166,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.10</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.11</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -213,7 +230,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.10';
+const VERSION='v1.0.11';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -229,11 +246,16 @@ const CFG={
     invuln:0.5,dodgeDistance:110,dodgeCooldown:3,dodgeInvuln:0.3,levelHeal:8,radius:16,meleeArcDeg:130,barrageSpreadDeg:14,
     minAttackInterval:0.08,xpChild:4,xpRanged:8,xpCharger:12,xpSplitter:16,xpEliteMul:2.5,sunRange:210,sunPulseRadius:190,
     critCap:1,cdrCap:0.75,speedCap:420,rangeCap:900},
-  arena:{openW:3600,openH:2400,narrowW:3000,narrowH:2000,specialW:3400,specialH:2300,tile:40,wall:40,
-    obstaclesOpen:22,obstaclesNarrow:34,obstaclesSpecial:20,roomsPerFloor:3,minEventsPerFloor:1,
-    lavaPoolCount:9,lavaMinR:85,lavaMaxR:150,lavaDpsRatio:0.02,
-    iceZoneCount:8,iceMinR:110,iceMaxR:180,iceSlowFactor:0.30,
-    stormInterval:5,stormTelegraph:1.2,stormRadius:95,stormDamageRatio:0.06},
+  arena:{openW:7200,openH:4800,narrowW:6000,narrowH:4000,specialW:6800,specialH:4600,tile:40,wall:40,
+    obstaclesOpen:44,obstaclesNarrow:68,obstaclesSpecial:40,roomsPerFloor:3,minEventsPerFloor:1,
+    lavaPoolCount:18,lavaMinR:85,lavaMaxR:150,lavaDpsRatio:0.02,
+    iceZoneCount:16,iceMinR:110,iceMaxR:180,iceSlowFactor:0.30,
+    stormInterval:5,stormTelegraph:1.2,stormRadius:95,stormDamageRatio:0.06,
+    starBlessingCount:12,starBlessingDuration:10,starBlessingCooldown:18,starBlessingDamageMul:1.25,starBlessingSpeedMul:1.15,
+    windCorridorCount:12,windSpeedMul:1.45,
+    forgeCount:8,forgeDamageMul:1.30,forgeDpsRatio:0.01,
+    springCount:8,springHealRatio:0.02,
+    chargeCount:8,chargeIntervalMul:0.70},
   spawn:{baseRate:0.32,rampTargetRate:1.15,initialRampSeconds:90,ratePerMinute:0.35,surgeMul:2.0,surgeSecondsMin:15,surgeSecondsMax:25,
     surgeIntervalMin:45,surgeIntervalMax:90,screenCap:250,minDist:320,weightRanged:0.8,weightSlime:2.6,
     weightCharger:5,weightSplitter:4,eliteChance:0.03,unlockCharger:20,unlockSplitter:60,
@@ -292,11 +314,11 @@ const CHARACTERS=[
   {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：双月回旋 / 新月贯穿'}
 ];
 const THEMES=[
-  {id:'Open',name:'开阔地牢',desc:'开阔竞技场，无特殊地形'},
-  {id:'Narrow',name:'狭窄地牢',desc:'狭窄掩体多，走位更紧凑'},
-  {id:'Magma',name:'熔岩秘境',desc:'岩浆池：踩上去每秒扣 2% 最大生命'},
-  {id:'Frost',name:'霜雪回廊',desc:'寒冰地带：踩上去移动速度降低 30%'},
-  {id:'Storm',name:'雷云祭坛',desc:'周期预警落雷，注意躲避'}
+  {id:'Open',name:'开阔地牢',desc:'星辉赐福阵：10 秒伤害 +25% / 移速 +15%'},
+  {id:'Narrow',name:'狭窄地牢',desc:'狭窄掩体 + 疾风通道：移速 +45%'},
+  {id:'Magma',name:'熔岩秘境',desc:'岩浆池扣 2% 生命 + 熔能熔炉：伤害 +30% / 扣 1%'},
+  {id:'Frost',name:'霜雪回廊',desc:'寒冰减速 30% + 霜华泉：每秒回复 2% 生命'},
+  {id:'Storm',name:'雷云祭坛',desc:'周期落雷 + 雷能聚能阵：攻击间隔缩短 30%'}
 ];
 const SPECIALS=[
   {id:'ReginaldStarCount',branch:0,char:'Reginald',names:['星陨连降','群星坠落','星河倾泻','万千星陨'],effect:(f,p)=>'星体流派：每次同时攻击怪物数 +'+f+'（单体）'},
@@ -422,7 +444,8 @@ class Game{
       splitCount:0,splitDamageMul:0,boomerangRange:0,
       level:1,xp:0,xpNeeded:xpForLevel(1),spellLevel:1,contractUnlocked:false,
       elements:[],character:ch.id,attackType:atkType,specialCards:[],exclusiveBranch:{},
-      relics:[],cardHistory:[],itemLog:[],buff:null,elementChoicesPicked:0};
+      relics:[],cardHistory:[],itemLog:[],buff:null,elementChoicesPicked:0,
+      starBuff:0,starCd:0,inWind:false,inForge:false,inSpring:false,inCharge:false};
     switch(ch.id){
       case 'Reginald':this.p.luck+=CFG.char.reginaldLuckBonus;this.p.magnetChance=CFG.char.reginaldMagnetChance;
         this.p.starCount=CFG.char.reginaldOrbCount;this.p.splitCount=CFG.char.reginaldSplitCount;
@@ -450,8 +473,13 @@ class Game{
   buffSpeedMul(){return this.p.buff&&this.p.buff.kind==='Speed'&&this.p.buff.timer>0?CFG.buff.speedMul:1;}
   buffArmorAdd(){return this.p.buff&&this.p.buff.kind==='Armor'&&this.p.buff.timer>0?CFG.buff.armorAdd:0;}
   buffLuckAdd(){return this.p.buff&&this.p.buff.kind==='Luck'&&this.p.buff.timer>0?CFG.buff.luckAdd:0;}
-  outgoingDamage(){return this.normalDamage()*CFG.player.damageToEnemyScale*this.buffDamageMul();}
-  attackInterval(){return Math.max(CFG.player.minAttackInterval,this.p.attackInterval*(this.p.contractUnlocked?CFG.upgrade.contractIntervalMul:1));}
+  zoneDamageMul(){let m=this.buffDamageMul();
+    if(this.p.starBuff>0)m*=CFG.arena.starBlessingDamageMul;
+    if(this.p.inForge)m*=CFG.arena.forgeDamageMul;return m;}
+  outgoingDamage(){return this.normalDamage()*CFG.player.damageToEnemyScale*this.zoneDamageMul();}
+  attackInterval(){return Math.max(CFG.player.minAttackInterval,this.p.attackInterval*
+    (this.p.contractUnlocked?CFG.upgrade.contractIntervalMul:1)*
+    (this.p.inCharge?CFG.arena.chargeIntervalMul:1));}
   sigMul(){let m=this.p.contractUnlocked?CFG.upgrade.contractDamageMul:1;
     switch(this.p.character){case 'Ludwig':m*=1+this.p.swordRamp;break;case 'SunMage':m*=1+this.p.solarDamage;break;
       case 'MoonMage':m*=1+this.p.lunarDamage;break;}return m;}
@@ -496,7 +524,7 @@ class Game{
     const h=narrow?CFG.arena.narrowH:special?CFG.arena.specialH:CFG.arena.openH;
     const wall=CFG.arena.wall,obs=[];
     const connected=()=>{
-      const step=40,gw=Math.ceil(w/step),gh=Math.ceil(h/step),st=Math.floor(wall/step);
+      const step=80,gw=Math.ceil(w/step),gh=Math.ceil(h/step),st=Math.floor(wall/step);
       const sx=Math.floor((w/2)/step),sy=Math.floor((h/2)/step);
       const seen=new Uint8Array(gw*gh),q=[sy*gw+sx];seen[sy*gw+sx]=1;
       for(let i=0;i<q.length;++i){const id=q[i],cx=id%gw,cy=(id/gw)|0;
@@ -516,26 +544,33 @@ class Game{
       if(obs.some(o=>x<o.x+o.w+50&&x+ow+50>o.x&&y<o.y+o.h+50&&y+oh+50>o.y))continue;
       obs.push(r);if(!connected())obs.pop();
     }
-    // 特殊地形：岩浆池 / 寒冰地带
-    const hazards=[];
-    if(this.theme==='Magma'||this.theme==='Frost'){
-      const lava=this.theme==='Magma',A=CFG.arena;
-      const count=lava?A.lavaPoolCount:A.iceZoneCount;
-      const minR=lava?A.lavaMinR:A.iceMinR,maxR=lava?A.lavaMaxR:A.iceMaxR;
-      for(let k=0;k<count*6&&hazards.length<count;++k){
+    // 五张地图各自的特色元素区域
+    const hazards=[],A=CFG.arena;
+    const addGroup=(kind,count,minR,maxR)=>{
+      let placed=0;
+      for(let k=0;k<count*6&&placed<count;++k){
         const rad=this.rng.range(minR,maxR);
         const x=this.rng.range(wall+rad+20,w-wall-rad-20),y=this.rng.range(wall+rad+20,h-wall-rad-20);
         if(dist({x,y},{x:w/2,y:h/2})<CFG.player.pickupRadius*3.2+rad*0.6)continue;
         if(hazards.some(z=>dist({x,y},z)<(rad+z.r)*0.85))continue;
-        hazards.push({x,y,r:rad,kind:lava?'lava':'ice'});
+        hazards.push({x,y,r:rad,kind});placed++;
       }
-    }
+    };
+    if(this.theme==='Open')addGroup('star',A.starBlessingCount,100,150);
+    else if(this.theme==='Narrow')addGroup('wind',A.windCorridorCount,110,170);
+    else if(this.theme==='Magma'){
+      addGroup('lava',A.lavaPoolCount,A.lavaMinR,A.lavaMaxR);
+      addGroup('forge',A.forgeCount,85,130);
+    }else if(this.theme==='Frost'){
+      addGroup('ice',A.iceZoneCount,A.iceMinR,A.iceMaxR);
+      addGroup('spring',A.springCount,95,145);
+    }else if(this.theme==='Storm')addGroup('charge',A.chargeCount,110,170);
     return {w,h,wall,obs,hazards};
   }
-  inHazard(kind){
-    const A=CFG.arena;
-    return this.room.hazards.some(z=>z.kind===kind&&dist(this.p,z)<=z.r);
+  inHazardAt(pos,kind){
+    return this.room.hazards.some(z=>z.kind===kind&&dist(pos,z)<=z.r);
   }
+  inHazard(kind){return this.inHazardAt(this.p,kind);}
   blocked(x,y,r){
     const {w,h,wall,obs}=this.room;
     if(x<wall+r||x>w-wall-r||y<wall+r||y>h-wall-r)return true;
@@ -721,18 +756,33 @@ class Game{
     this.checkClear();
   }
   updatePlayer(dt,input){
-    const c=CFG.player,p=this.p;
+    const c=CFG.player,p=this.p,A=CFG.arena;
     p.invuln=Math.max(0,p.invuln-dt);p.dodgeCd=Math.max(0,p.dodgeCd-dt);
+    p.starBuff=Math.max(0,p.starBuff-dt);p.starCd=Math.max(0,p.starCd-dt);
     if(p.regen>0)p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
     if(p.buff){p.buff.timer-=dt;if(p.buff.timer<=0)p.buff=null;}
     const len=Math.hypot(input.x,input.y);
     const dir=len>0.001?{x:input.x/len,y:input.y/len}:{x:0,y:0};
-    this.onIce=this.theme==='Frost'&&this.inHazard('ice');
-    p.moveDir=dir;p.speed=Math.min(c.speedCap,p.moveSpeed*this.buffSpeedMul()*(this.onIce?1-CFG.arena.iceSlowFactor:1));
+    const refreshZones=()=>{
+      this.onIce=this.theme==='Frost'&&this.inHazard('ice');
+      this.inLava=this.theme==='Magma'&&this.inHazard('lava');
+      p.inWind=this.theme==='Narrow'&&this.inHazard('wind');
+      p.inForge=this.theme==='Magma'&&this.inHazard('forge');
+      p.inSpring=this.theme==='Frost'&&this.inHazard('spring');
+      p.inCharge=this.theme==='Storm'&&this.inHazard('charge');
+    };
+    refreshZones();
+    const zoneSpd=(p.inWind?A.windSpeedMul:1)*(p.starBuff>0?A.starBlessingSpeedMul:1);
+    p.moveDir=dir;p.speed=Math.min(c.speedCap,p.moveSpeed*this.buffSpeedMul()*zoneSpd*(this.onIce?1-A.iceSlowFactor:1));
     if(len>0.001){p.facing=dir;this.moveWithCollision(p,dir.x*p.speed*dt,dir.y*p.speed*dt,c.radius);}
-    this.onIce=this.theme==='Frost'&&this.inHazard('ice');
-    this.inLava=this.theme==='Magma'&&this.inHazard('lava');
-    if(this.inLava)this.damagePlayer(p.maxHp*CFG.arena.lavaDpsRatio*dt,'岩浆灼烧',true);
+    refreshZones();
+    if(this.inLava)this.damagePlayer(p.maxHp*A.lavaDpsRatio*dt,'岩浆灼烧',true);
+    if(p.inForge)this.damagePlayer(p.maxHp*A.forgeDpsRatio*dt,'熔能灼烧',true);
+    if(p.inSpring)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*A.springHealRatio*dt);
+    if(this.theme==='Open'&&this.inHazard('star')&&p.starCd<=0){
+      p.starBuff=A.starBlessingDuration;p.starCd=A.starBlessingCooldown;
+      p.itemLog.unshift('星辉赐福 · 伤害 +25% / 移速 +15%（10 秒）');
+    }
     p.attackTimer-=dt;
     const waveBranch=p.character==='Ludwig'&&p.exclusiveBranch[1]==='LudwigSwordWave';
     p.waveCharge=waveBranch?clamp(1-p.attackTimer/Math.max(0.05,this.attackInterval()),0,1):0;
@@ -901,7 +951,13 @@ class Game{
     }
   }
   updateEnemies(dt){
-    const c=CFG.enemy;
+    const c=CFG.enemy,A=CFG.arena;
+    if(this.theme==='Magma'){
+      const n=this.enemies.length;
+      for(let i=0;i<n;++i){const e=this.enemies[i];if(e.hp<=0)continue;
+        if(this.inHazardAt(e,'lava'))this.damageEnemy(e,e.maxHp*A.lavaDpsRatio*dt,null,true);
+        if(e.hp>0&&this.inHazardAt(e,'forge'))this.damageEnemy(e,e.maxHp*A.forgeDpsRatio*dt,null,true);}
+    }
     for(const e of this.enemies){
       if(e.hp<=0)continue;
       e.hitFlash=Math.max(0,e.hitFlash-dt);e.slowTimer=Math.max(0,e.slowTimer-dt);
@@ -1378,6 +1434,9 @@ class Game{
           this.damagePlayer(this.p.maxHp*A.stormDamageRatio,'雷击',true);
           this.texts.push({x:this.p.x,y:this.p.y-28,value:'-'+Math.round(this.p.maxHp*A.stormDamageRatio),crit:false,life:0.85,hurt:true});
         }
+        const n=this.enemies.length;
+        for(let k=0;k<n;++k){const e=this.enemies[k];
+          if(e.hp>0&&dist(e,s)<=s.r+e.radius)this.damageEnemy(e,e.maxHp*A.stormDamageRatio,null,true);}
         for(let k=0;k<12;++k){const a=this.rng.range(0,Math.PI*2);
           this.particles.push({x:s.x+Math.cos(a)*s.r*0.4,y:s.y+Math.sin(a)*s.r*0.4,
             vx:Math.cos(a)*140,vy:Math.sin(a)*140,life:0.35,maxLife:0.35,size:3,color:'#a0d2ff'});}
@@ -1482,12 +1541,15 @@ class Game{
   spawnMushrooms(){
     const E=CFG.event,margin=90;this.mushrooms=[];
     for(let i=0;i<E.mushroomCount;++i){
-      for(let attempt=0;attempt<100;++attempt){
-        const relax=attempt<60?0:0.35;
-        const pos={x:this.rng.range(margin,this.room.w-margin),y:this.rng.range(margin,this.room.h-margin)};
+      for(let attempt=0;attempt<120;++attempt){
+        const relax=attempt<80?0:0.35;
+        // 直接在玩家周围环形范围内按面积均匀取样，避免大地图下命中率过低
+        const ang=this.rng.uniform()*Math.PI*2;
+        const minD=E.mushroomMinPlayerDist+10,maxD=E.mushroomMaxPlayerDist-10;
+        const rr=Math.sqrt(this.rng.uniform()*(maxD*maxD-minD*minD)+minD*minD);
+        const pos={x:this.p.x+Math.cos(ang)*rr,y:this.p.y+Math.sin(ang)*rr};
+        if(pos.x<margin||pos.x>this.room.w-margin||pos.y<margin||pos.y>this.room.h-margin)continue;
         if(this.blocked(pos.x,pos.y,18))continue;
-        const d=dist(pos,this.p);
-        if(d<E.mushroomMinPlayerDist||d>E.mushroomMaxPlayerDist)continue;
         if(this.mushrooms.some(m=>dist(pos,m)<E.mushroomMinGap*(1-relax)))continue;
         this.mushrooms.push(pos);break;
       }
@@ -1709,7 +1771,7 @@ class Game{
         for(let i=0;i<5;++i){const a=i*Math.PI*2/5+t*.3,rr=z.r*(.25+.45*((i*3)%5)/5);
           const r=3+2*Math.sin(t*3+i*1.7);ctx.fillStyle='rgba(255,246,190,.7)';
           ctx.beginPath();ctx.arc(z.x+Math.cos(a)*rr,z.y+Math.sin(a)*rr,r,0,Math.PI*2);ctx.fill();}
-      }else{
+      }else if(z.kind==='ice'){
         const g=ctx.createRadialGradient(z.x,z.y,0,z.x,z.y,z.r);
         g.addColorStop(0,'rgba(235,252,255,.85)');g.addColorStop(.7,'rgba(176,230,255,.72)');
         g.addColorStop(1,'rgba(140,210,250,0)');
@@ -1718,6 +1780,26 @@ class Game{
         for(let i=0;i<4;++i){const a=i*Math.PI/4+.3;
           ctx.beginPath();ctx.moveTo(z.x+Math.cos(a)*z.r*.25,z.y+Math.sin(a)*z.r*.25);
           ctx.lineTo(z.x+Math.cos(a)*z.r*.75,z.y+Math.sin(a)*z.r*.75);ctx.stroke();}
+      }else{
+        const styles={star:['rgba(255,226,130,.42)','#e6a528'],wind:['rgba(120,235,200,.38)','#28b991'],
+          forge:['rgba(255,110,55,.42)','#e14b23'],spring:['rgba(165,230,255,.45)','#50afe8'],
+          charge:['rgba(255,225,95,.42)','#e19b19']};
+        const [fill,edge]=styles[z.kind]||styles.star;
+        const g=ctx.createRadialGradient(z.x,z.y,0,z.x,z.y,z.r);
+        g.addColorStop(0,'rgba(255,255,255,.05)');g.addColorStop(.72,fill);g.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle=edge;ctx.lineWidth=2.2;ctx.setLineDash([9,6]);
+        ctx.beginPath();ctx.arc(z.x,z.y,z.r*.82,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+        const spokes=z.kind==='star'?8:(z.kind==='charge'?6:4);
+        for(let i=0;i<spokes;++i){const a=i*Math.PI*2/spokes+t*(z.kind==='wind'?1.2:.4);
+          ctx.beginPath();ctx.moveTo(z.x+Math.cos(a)*z.r*.25,z.y+Math.sin(a)*z.r*.25);
+          ctx.lineTo(z.x+Math.cos(a)*z.r*.72,z.y+Math.sin(a)*z.r*.72);ctx.stroke();}
+        if(z.kind==='charge'){
+          ctx.strokeStyle='rgba(255,245,150,.9)';ctx.lineWidth=2;ctx.beginPath();
+          for(let i=0;i<=8;++i){const a=i*Math.PI/4+t*.8,rr=z.r*(i%2?.42:.68);
+            const x=z.x+Math.cos(a)*rr,y=z.y+Math.sin(a)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+          ctx.stroke();
+        }
       }
     }
     for(const s of this.stormStrikes){
@@ -2814,12 +2896,19 @@ class Game{
       ctx.fillStyle='#5c3c6e';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText('✦ '+p.buff.name+'  '+Math.ceil(p.buff.timer)+'s',bx+8,badgeY+13);
       badgeY+=32;}
-    if(this.inLava||this.onIce){
-      const lava=this.inLava;
-      ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle=lava?'#e64c30':'#38bdf8';ctx.lineWidth=1.5;
+    let zoneHint='',zoneColor='#1e78be';
+    if(this.inLava){zoneHint='⚠ 岩浆灼烧';zoneColor='#b93020';}
+    else if(p.starBuff>0){zoneHint='✦ 星辉赐福';zoneColor='#c48414';}
+    else if(p.inWind){zoneHint='✦ 疾风加速';zoneColor='#149678';}
+    else if(p.inForge){zoneHint='⚠ 熔能灼烧';zoneColor='#be3e1c';}
+    else if(p.inSpring){zoneHint='❄ 霜华回复';zoneColor='#1e78be';}
+    else if(p.inCharge){zoneHint='⚡ 雷能聚能';zoneColor='#af7814';}
+    else if(this.onIce){zoneHint='❄ 寒冰减速';zoneColor='#1e78be';}
+    if(zoneHint){
+      ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle=zoneColor;ctx.lineWidth=1.5;
       roundRect(ctx,bx,badgeY,Math.min(mobile?bw:240,bw),26,8);ctx.fill();ctx.stroke();
-      ctx.fillStyle=lava?'#b93020':'#1e78be';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
-      ctx.fillText(lava?'⚠ 岩浆灼烧':'❄ 寒冰减速',bx+8,badgeY+13);
+      ctx.fillStyle=zoneColor;ctx.textAlign='left';ctx.font='bold 11px sans-serif';
+      ctx.fillText(zoneHint,bx+8,badgeY+13);
       badgeY+=32;
     }
     // 关卡 / 有效时间 / 下个首领倒计时
@@ -3075,7 +3164,9 @@ $('tDodge').onclick=()=>G.tryDodge(inputVector());
 const joyEl=$('joy'),knob=$('knob');
 function moveKnob(cx,cy){if(!joyEl||!knob)return;
   const r=joyEl.getBoundingClientRect();if(!r)return;
-  const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
+  const rotated=matchMedia('(max-width:900px) and (orientation:portrait) and (pointer:coarse)').matches;
+  const sx=cx-(r.left+r.width/2),sy=cy-(r.top+r.height/2);
+  const dx=rotated?sy:sx,dy=rotated?-sx:sy;
   const d=Math.hypot(dx,dy)||1,k=Math.min(1,d/38);joy.x=dx/d*k;joy.y=dy/d*k;
   knob.style.transform='translate('+(joy.x*34)+'px,'+(joy.y*34)+'px)';}
 if(joyEl&&knob){
@@ -3087,9 +3178,11 @@ if(joyEl&&knob){
 
 function resize(){
   const stage=$('stage');if(!stage)return;
-  const r=stage.getBoundingClientRect();if(!r)return;
+  // offsetWidth/Height 不受旋转 transform 影响，保证竖屏旋转后画布比例正确
+  const w=stage.offsetWidth||stage.clientWidth,h=stage.offsetHeight||stage.clientHeight;
+  if(!w||!h)return;
   const dpr=Math.min(window.devicePixelRatio||1,2);
-  cv.width=Math.max(320,Math.floor(r.width*dpr));cv.height=Math.max(240,Math.floor(r.height*dpr));
+  cv.width=Math.max(320,Math.floor(w*dpr));cv.height=Math.max(240,Math.floor(h*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener('resize',resize);
