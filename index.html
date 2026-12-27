@@ -41,7 +41,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 .q3{border-color:#f43f5e;background:linear-gradient(180deg,#fff7f8,#ffe6eb);box-shadow:0 0 14px rgba(244,63,94,.18)}
 .legend{font-size:11px;color:var(--sub);text-align:center;margin-top:12px}
 /* 开始界面：明亮二次元主视觉 */
-.menu-card{position:relative;overflow:hidden;padding:24px 26px;max-width:960px;
+.menu-card{position:relative;overflow-y:auto;overflow-x:hidden;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:24px 26px;max-width:960px;
   background:radial-gradient(circle at 10% 8%,rgba(255,216,155,.45),transparent 42%),
              radial-gradient(circle at 90% 12%,rgba(182,152,255,.36),transparent 44%),
              linear-gradient(160deg,#fffdfd,#f6f0ff 62%,#fff6f0);
@@ -128,18 +128,37 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   #app{position:fixed;left:0;top:0;width:100dvh;height:100vw;
     transform:rotate(90deg) translateY(-100%);transform-origin:top left}
   .legend{display:none}
-  .menu-divider{margin:5px 0}
-  .box{padding:10px 14px;max-height:98%;touch-action:pan-x pan-y}
+  .menu-divider{margin:4px 0}
+  /* 旋转后的滚动由 JS 按局部坐标手动驱动，避免浏览器手势方向与旋转冲突 */
+  .box{padding:8px 12px;max-height:98%;touch-action:none}
   .card{width:min(30dvh,200px);min-height:120px;padding:8px}
-  .menu-card{padding:12px 14px}
-  .menu-hero h2{font-size:20px;margin-bottom:4px}
-  .theme-grid{grid-template-columns:repeat(3,1fr)}
-  #menuChars{grid-template-columns:repeat(4,1fr)}
-  .menu-start button.primary{font-size:14px;padding:8px}
+  .menu-card{padding:8px 12px}
+  .menu-hero{margin-bottom:6px}
+  .menu-hero h2{font-size:18px;margin-bottom:3px}
+  .menu-hero .menu-tag{display:none}
+  .menu-main{padding:6px 10px}
+  .menu-detail{padding:5px 8px;margin-top:5px;font-size:10px;line-height:1.35;max-height:38px;overflow:hidden}
+  .theme-grid{grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
+  .theme-card{padding:4px 6px;min-height:40px;gap:1px}
+  .theme-card b{font-size:10px}.theme-card span{font-size:8px;line-height:1.2}
+  #menuChars{grid-template-columns:repeat(4,1fr);gap:5px;margin-top:4px}
+  #menuChars .charbtn{padding:4px 6px;gap:1px}
+  #menuChars .charbtn b{font-size:11px}.menu-detail{font-size:10px}
+  #menuChars .charbtn span{font-size:8px;line-height:1.25}
+  .menu-setup{margin-top:4px;gap:5px}
+  .menu-start{position:sticky;bottom:0;z-index:2;margin-top:6px;padding:6px 0 2px;
+    background:linear-gradient(180deg,rgba(255,253,255,0),rgba(255,253,255,.97) 25%)}
+  .menu-start .sub{display:none}
+  .menu-start button.primary{font-size:14px;padding:7px}
   #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
   #knob{left:28px;top:28px;width:40px;height:40px}
   #touchbtns{bottom:calc(12px + env(safe-area-inset-bottom))}
   #touchbtns button{width:56px;height:56px}
+}
+@media(max-width:900px) and (orientation:landscape){
+  .menu-start{position:sticky;bottom:0;z-index:2;padding-top:5px;
+    background:linear-gradient(180deg,rgba(255,253,255,0),rgba(255,253,255,.97) 25%)}
+  .menu-start .sub{display:none}
 }
 </style>
 </head>
@@ -166,7 +185,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.11</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.12</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -230,7 +249,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.11';
+const VERSION='v1.0.12';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -3175,6 +3194,26 @@ if(joyEl&&knob){
   const endJoy=e=>{if(e.pointerId===touchStart){touchStart=null;joy.x=0;joy.y=0;knob.style.transform='translate(0,0)';}};
   joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
 }
+// 竖屏旋转模式下手动驱动面板滚动：屏幕横向滑动对应面板局部纵向滚动
+let rotScroll=null;
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){rotScroll=null;return;}
+  if(!matchMedia('(max-width:900px) and (orientation:portrait) and (pointer:coarse)').matches)return;
+  const box=e.target.closest&&e.target.closest('.box');
+  if(!box||box.scrollHeight<=box.clientHeight)return;
+  rotScroll={box,x:e.touches[0].clientX,top:box.scrollTop};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!rotScroll||e.touches.length!==1)return;
+  const max=rotScroll.box.scrollHeight-rotScroll.box.clientHeight;
+  const next=Math.max(0,Math.min(max,rotScroll.top+(e.touches[0].clientX-rotScroll.x)));
+  if(next!==rotScroll.box.scrollTop){
+    rotScroll.box.scrollTop=next;
+    if(e.cancelable)e.preventDefault();
+  }
+},{passive:false});
+document.addEventListener('touchend',()=>{rotScroll=null;},{passive:true});
+document.addEventListener('touchcancel',()=>{rotScroll=null;},{passive:true});
 
 function resize(){
   const stage=$('stage');if(!stage)return;
