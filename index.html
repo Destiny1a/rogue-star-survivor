@@ -185,7 +185,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.12</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.13</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -249,7 +249,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.12';
+const VERSION='v1.0.13';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -3215,11 +3215,13 @@ document.addEventListener('touchmove',e=>{
 document.addEventListener('touchend',()=>{rotScroll=null;},{passive:true});
 document.addEventListener('touchcancel',()=>{rotScroll=null;},{passive:true});
 
+let viewW=0,viewH=0;
 function resize(){
   const stage=$('stage');if(!stage)return;
   // offsetWidth/Height 不受旋转 transform 影响，保证竖屏旋转后画布比例正确
   const w=stage.offsetWidth||stage.clientWidth,h=stage.offsetHeight||stage.clientHeight;
   if(!w||!h)return;
+  viewW=w;viewH=h;
   const dpr=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.max(320,Math.floor(w*dpr));cv.height=Math.max(240,Math.floor(h*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -3231,10 +3233,9 @@ refreshMenuDesc();resize();showOverlay('menuOverlay');
 if(G.load()){hideOverlays();G.onUi();}
 function loop(now){
   const dt=(now-lastT)/1000;lastT=now;
-  const stage=$('stage');if(!stage)return;
-  const r=stage.getBoundingClientRect();if(!r)return;
+  if(!viewW||!viewH)resize();
   G.update(dt,inputVector());
-  G.draw(ctx,r.width,r.height);
+  G.draw(ctx,viewW,viewH);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

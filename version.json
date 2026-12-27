@@ -1,7 +1,7 @@
 ﻿{
-    "desktop":  "RogueQt-v1.0.12.exe",
+    "desktop":  "RogueQt-v1.0.13.exe",
     "web":  "index.html",
-    "version":  "v1.0.12",
+    "version":  "v1.0.13",
     "updated":  "2026-12-27",
     "notes":  "增量更新，详见提交记录"
 }
