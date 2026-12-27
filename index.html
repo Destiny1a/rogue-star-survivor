@@ -155,7 +155,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.7</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.8</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -219,7 +219,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.7';
+const VERSION='v1.0.8';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -789,10 +789,17 @@ class Game{
       if(p.exclusiveBranch[1]==='LudwigOrbitSwords')return;
       if(p.exclusiveBranch[1]==='LudwigSwordWave'){this.emitSwordWave();return;}
     }
-    const baseAngle=Math.atan2(p.facing.y,p.facing.x);
+    let baseAngle=Math.atan2(p.facing.y,p.facing.x);
     const full=p.character==='SunMage';
     let radius=p.attackRange,arcDeg=p.character==='MoonMage'?160:c.meleeArcDeg;
-    if(p.character==='Ludwig'){radius=p.attackRange+10;arcDeg=CFG.char.ludwigArcDeg;
+    if(p.character==='Ludwig'){
+      radius=p.attackRange+10;arcDeg=CFG.char.ludwigArcDeg;
+      // 基础弧形劈砍自动锁定最近敌人（含首领），无目标时保持原朝向
+      let target=null,best=radius+60;
+      for(const e of this.enemies){if(e.hp<=0)continue;const d=dist(e,p);if(d<best){best=d;target=e;}}
+      if(this.hasBoss()&&dist(this.boss,p)<best)target=this.boss;
+      if(target){const dx=target.x-p.x,dy=target.y-p.y,l=Math.hypot(dx,dy)||1;
+        baseAngle=Math.atan2(dy,dx);p.facing={x:dx/l,y:dy/l};}
       p.swordRamp=Math.min(p.swordRampMax,p.swordRamp+p.swordRampStep);}
     if(p.character==='SunMage')radius=CFG.char.sunPulseRadius;
     const dmg=this.outgoingDamage()*this.sigMul();
