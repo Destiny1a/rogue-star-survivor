@@ -13,7 +13,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--text);background:var(--bg);user-select:none;touch-action:manipulation}
 #app{display:flex;height:100%;width:100%;height:100dvh}
-#sidebar{width:278px;flex:none;background:linear-gradient(180deg,#ffffff,#f7f4ff);border-right:1px solid var(--line);padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
 #stage{flex:1;position:relative;overflow:hidden;background:#ecf4fa}
 canvas{display:block;width:100%;height:100%}
 h1{margin:0;font-size:19px;letter-spacing:1px;background:linear-gradient(90deg,#6b4bb5,#e09132,#d9678b);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
@@ -27,13 +26,6 @@ button.primary{background:linear-gradient(120deg,#ffb56b,#ffd38a,#ffa8c8);border
 button:disabled{opacity:.45;cursor:not-allowed}
 .charbtn{text-align:left;padding:7px 9px;line-height:1.35}.charbtn b{display:block;font-size:12px}.charbtn span{font-size:10px;color:var(--sub)}
 input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radius:8px;color:var(--text);padding:6px 8px;font-size:12px;font-family:inherit}
-.bar{height:14px;border-radius:7px;background:#e9e5f5;overflow:hidden;position:relative;border:1px solid #cfc5ea}
-.bar>i{display:block;height:100%;border-radius:7px;transition:width .12s}
-.bar.hp>i{background:linear-gradient(90deg,#ff7c9c,#ffb882)}
-.bar.xp>i{background:linear-gradient(90deg,#6ec8ff,#bc9bff)}
-.bar span{position:absolute;inset:0;text-align:center;font-size:10px;font-weight:700;line-height:13px;color:#3c3262}
-#stats{font-size:11px;line-height:1.75;color:#3c3262;background:rgba(238,234,250,.6);border-radius:8px;padding:7px 9px}
-#log{font-size:10px;color:var(--sub);line-height:1.5;max-height:76px;overflow-y:auto}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(246,242,255,.86);backdrop-filter:blur(6px);z-index:10;padding:14px}
 .overlay.hidden{display:none}
 .box{background:linear-gradient(160deg,#ffffff,#f7f2ff);border:1px solid #d8cef2;border-radius:18px;padding:20px;max-width:860px;width:100%;min-width:0;max-height:94%;overflow-y:auto;box-shadow:0 18px 50px rgba(107,75,181,.18)}
@@ -89,8 +81,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 #touchbtns button{width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.85);border:2px solid #c9bceb}
 #mobileBar{display:none}
 @media(max-width:900px){
-  #app{flex-direction:column-reverse}
-  #sidebar{width:100%;height:auto;max-height:36%;border-right:none;border-top:1px solid var(--line);padding:8px 10px;gap:6px}
+  #app{flex-direction:column}
   #stage{flex:1;height:auto;min-height:0}
   #touch{display:block}
   #mobileBar{display:flex;gap:6px;position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:6;pointer-events:auto}
@@ -103,7 +94,6 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   .menu-detail{padding:8px 10px;font-size:11px;margin-top:8px}
 }
 @media(max-width:900px) and (orientation:landscape){
-  #sidebar{display:none}#sidebar.open{display:flex;position:absolute;right:0;top:0;bottom:0;width:240px;max-height:100%;z-index:8}
   #stage{height:100%}
   .box{padding:10px 14px;max-height:96%}.box h2{font-size:19px;margin-bottom:4px}.box .desc{margin-bottom:8px;font-size:11px}
   #menuChars .charbtn{flex:1 1 140px;min-width:0;padding:5px 6px;font-size:11px}
@@ -122,42 +112,16 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </head>
 <body>
 <div id="app">
-  <aside id="sidebar">
-    <h1>✦ 星辉旅团 ✦</h1>
-    <div class="sub" style="text-align:center">实时走位自动攻击 · 二次元 Roguelike</div>
-    <div class="sec">✦ 选择角色</div>
-    <div class="row" id="chars"></div>
-    <div class="sub" id="charDesc" style="min-height:46px"></div>
-    <div class="sec">✦ 开局设置</div>
-    <div class="row">
-      <button id="atkBtn" data-atk="Ranged">远程法术</button>
-      <select id="themeSel"></select>
-    </div>
-    <div class="sub" id="themeDesc"></div>
-    <div class="row"><input id="seedInput" placeholder="种子（留空随机）"><button id="startBtn" class="primary">开始冒险</button></div>
-    <div class="sec">✦ 本局状态</div>
-    <div class="bar hp"><i id="hpFill" style="width:100%"></i><span id="hpTxt">生命 100 / 100</span></div>
-    <div class="bar xp"><i id="xpFill" style="width:0%"></i><span id="xpTxt">等级 1 · 经验 0 / 20</span></div>
-    <div id="stats"></div>
-    <div class="sec">✦ 道具记录</div>
-    <div id="log"></div>
-    <div class="row" style="margin-top:auto">
-      <button id="saveBtn">保存本局</button>
-      <button id="endBtn">结束本局</button>
-    </div>
-    <div class="sub">WASD / 方向键移动 · 空格手动攻击<br>Shift 闪避 · Esc 暂停 · S 保存<br>升级/元素/首领抉择按 1/2/3 选择<br>任务进度显示在战斗画面右上角</div>
-  </aside>
   <main id="stage">
     <canvas id="cv"></canvas>
     <div id="touch">
       <div id="joy"><div id="knob"></div></div>
       <div id="touchbtns"><button id="tAtk">攻击</button><button id="tDodge">闪避</button></div>
     </div>
-    <div id="mobileBar"><button id="mPause">暂停</button><button id="mPanel">面板</button><button id="mEnd">退出本局</button></div>
+    <div id="mobileBar"><button id="mPause">暂停</button><button id="mEnd">退出本局</button></div>
 
     <div id="pauseOverlay" class="overlay hidden"><div class="box" style="max-width:420px">
       <h2>✦ 已暂停 ✦</h2>
-      <div class="desc">按 Esc 或点击按钮继续，也可直接退出本局<br>游戏时间与怪物刷新已冻结</div>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
         <button id="pResume" class="primary">继续游戏 (Esc)</button>
         <button id="pSave">保存本局</button>
@@ -2716,10 +2680,6 @@ class Game{
       ctx.fillStyle='#5c3c6e';ctx.textAlign='left';
       ctx.fillText('✦ '+p.buff.name+'  '+Math.ceil(p.buff.timer)+'s',bx+8,by+bh+21);}
     badgeY+=p.buff?32:0;
-    if(p.buff){ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#e09132';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,by+bh+8,190,26,8);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#5c3c6e';ctx.textAlign='left';
-      ctx.fillText('✦ '+p.buff.name+'  '+Math.ceil(p.buff.timer)+'s',bx+8,by+bh+21);}
     if(this.inLava||this.onIce){
       const lava=this.inLava;
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle=lava?'#e64c30':'#38bdf8';ctx.lineWidth=1.5;
@@ -2737,6 +2697,15 @@ class Game{
       roundRect(ctx,bx,badgeY,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText('第 '+this.stage+' 关 · 有效时间 '+mm+':'+ss+' · '+cdTxt,bx+8,badgeY+13);
+    }
+    if(vw>700){
+      badgeY+=32;
+      const elTxt=p.elements.length?p.elements.join('/'):'未融合';
+      const info='伤害 '+Math.round(this.outgoingDamage())+' · 暴击 '+Math.round(p.critChance*100)+'% · 间隔 '+this.attackInterval().toFixed(2)+'s · '+elTxt;
+      ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='rgba(166,146,220,.75)';ctx.lineWidth=1.5;
+      roundRect(ctx,bx,badgeY,300,26,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
+      ctx.fillText(info,bx+8,badgeY+13);
     }
     // 右上角任务卡
     const title=this.taskTitle(),prog=this.taskProgress();
@@ -2805,11 +2774,10 @@ const G=new Game();
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 let selChar='Reginald',selAtk='Ranged',selTheme='Open';
-const themeSel=$('themeSel'),menuThemeSel=$('menuThemeSel');
+const menuThemeSel=$('menuThemeSel');
 for(const t of THEMES){
-  for(const sel of [themeSel,menuThemeSel]){const o=document.createElement('option');o.value=t.id;o.textContent=t.name;sel.appendChild(o);}
+  const o=document.createElement('option');o.value=t.id;o.textContent=t.name;menuThemeSel.appendChild(o);
 }
-themeSel.onchange=()=>{selTheme=themeSel.value;refreshMenuDesc();};
 menuThemeSel.onchange=()=>{selTheme=menuThemeSel.value;refreshMenuDesc();};
 let keys=new Set(),joy={x:0,y:0},touchStart=null;
 let lastT=performance.now();
@@ -2825,16 +2793,14 @@ function charButtons(container,onPick){
 }
 function refreshMenuDesc(){
   const ch=CHARACTERS.find(c=>c.id===selChar);
-  $('charDesc').innerHTML='<b style="color:'+ch.color+'">'+ch.talent+'</b><br>'+ch.sig;
   $('menuDetail').innerHTML='<b style="color:'+ch.color+'">'+ch.name+'</b> · '+ch.talent+
     '<br>'+ch.sig+'<br><span style="color:#8a6ab8">'+ch.desc+'</span>';
   const atkTxt=selAtk==='Melee'?'近战武器':'远程法术';
-  $('atkBtn').textContent=atkTxt;$('atkBtn').classList.toggle('on',selAtk==='Melee');
   $('menuAtkBtn').textContent=atkTxt;$('menuAtkBtn').classList.toggle('on',selAtk==='Melee');
-  themeSel.value=selTheme;$('menuThemeSel').value=selTheme;
+  $('menuThemeSel').value=selTheme;
   const tDesc=(THEMES.find(t=>t.id===selTheme)||THEMES[0]).desc;
-  $('themeDesc').textContent=tDesc;$('menuThemeDesc').textContent=tDesc;
-  charButtons($('chars'),refreshMenuDesc);charButtons($('menuChars'),refreshMenuDesc);
+  $('menuThemeDesc').textContent=tDesc;
+  charButtons($('menuChars'),refreshMenuDesc);
 }
 function showOverlay(id){
   for(const o of ['menuOverlay','cardOverlay','elementOverlay','bossDecisionOverlay','resultOverlay','pauseOverlay'])
@@ -2847,10 +2813,11 @@ function setPaused(v){
   if(G.paused&&G.phase==='Playing')showOverlay('pauseOverlay');
   else if(!G.paused&&!$('pauseOverlay').classList.contains('hidden'))G.onUi();
 }
-function startGame(){
-  const fromMenu=!$('menuOverlay').classList.contains('hidden');
-  const raw=(fromMenu?$('menuSeedInput').value:$('seedInput').value).trim();
+let lastSeed=0;
+function startGame(reuseSeed){
+  const raw=reuseSeed?String(lastSeed):$('menuSeedInput').value.trim();
   let seed=raw?(Number(raw)>>>0)||hashText(raw):(Math.random()*0xffffffff)>>>0;
+  lastSeed=seed;
   G.start(selChar,selTheme,seed,selAtk);G.paused=false;setPaused(false);hideOverlays();
 }
 function hashText(s){let h=2166136261;for(let i=0;i<s.length;++i){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h||1;}
@@ -2867,20 +2834,6 @@ function formatStat(id,v){
 }
 function refreshUi(){
   const g=G,p=g.p;
-  $('hpFill').style.width=(clamp(p.hp/Math.max(1,p.maxHp),0,1)*100)+'%';
-  $('hpTxt').textContent='生命 '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp);
-  $('xpFill').style.width=(clamp(p.xp/Math.max(1,p.xpNeeded),0,1)*100)+'%';
-  $('xpTxt').textContent='等级 '+p.level+' · 经验 '+Math.floor(p.xp)+' / '+p.xpNeeded;
-  const ch=CHARACTERS.find(c=>c.id===p.character);
-  let s='<b>'+ch.name+'</b> · '+(p.attackType==='Melee'?'近战':'远程')+'<br>';
-  s+='常规伤害 '+Math.round(g.normalDamage())+' ｜ 实战单次 '+Math.round(g.outgoingDamage())+'<br>';
-  s+='第 '+g.stage+' 关 · '+THEMES.find(t=>t.id===g.theme).name+' ｜ 击杀 '+g.kills+' ｜ '+Math.floor(g.elapsed)+'s<br>';
-  s+='<span style="color:#e09132">✦ 属性面板</span><br>';
-  for(const st of STATS)s+=st.name+' '+formatStat(st.id,p[statProp(st.id)])+'　';
-  s+='<br>元素：'+(p.elements.length?p.elements.join(' / '):'未融合')+' · 单法术 '+p.spellLevel+(p.contractUnlocked?' [契约]':'');
-  if(p.relics.length)s+='<br>遗物：'+p.relics.map(i=>RELICS[i].name).join('、');
-  $('stats').innerHTML=s;
-  $('log').innerHTML=p.itemLog.slice(0,6).map(x=>'· '+x).join('<br>')||'暂无记录';
   if(g.phase==='LevelUp'){
     showOverlay('cardOverlay');
     $('cardTitle').textContent=g.upgradeBonus?'✦ 任务奖励 · 额外卡牌选择 ✦':'✦ 等级 '+p.level+' · 三选一 ✦';
@@ -2958,7 +2911,6 @@ window.addEventListener('keydown',e=>{
   else if(e.code==='KeyS')G.save();
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-$('atkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
 $('menuAtkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
 $('menuRandomChar').onclick=()=>{const ch=CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];selChar=ch.id;selAtk=ch.atk;refreshMenuDesc();};
 $('mPause').onclick=()=>setPaused(!G.paused);
@@ -2967,13 +2919,10 @@ $('pResume').onclick=()=>setPaused(false);
 $('pSave').onclick=()=>{G.save();alert('本局快照已保存');};
 $('pEnd').onclick=()=>{setPaused(false);G.endRun();};
 $('pMenu').onclick=()=>{setPaused(false);G.phase='Menu';showOverlay('menuOverlay');};
-$('mPanel').onclick=()=>$('sidebar').classList.toggle('open');
 $('gameVersion').textContent=VERSION;
-$('startBtn').onclick=startGame;$('menuStart').onclick=startGame;
-$('againBtn').onclick=startGame;
+$('menuStart').onclick=()=>startGame(false);
+$('againBtn').onclick=()=>startGame(true);
 $('backMenuBtn').onclick=()=>{G.phase='Menu';showOverlay('menuOverlay');};
-$('saveBtn').onclick=()=>{if(G.phase!=='Menu'){G.save();alert('本局快照已保存');}};
-$('endBtn').onclick=()=>{if(G.phase!=='Menu'){G.phase='GameOver';G.deathCause='主动结束本局';G.onUi();}};
 $('tAtk').onclick=()=>G.fireSpell();$('tDodge').onclick=()=>G.tryDodge(inputVector());
 // 虚拟摇杆
 const joyEl=$('joy'),knob=$('knob');
