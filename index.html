@@ -59,6 +59,13 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 .menu-main .sec{margin-top:0}
 .menu-divider{height:1px;background:linear-gradient(90deg,transparent,#e2d8f8,transparent);margin:12px 0}
 #menuChars{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+.theme-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.theme-card{text-align:left;padding:9px 10px;border-radius:11px;border:1.5px solid #d8cef2;
+  background:linear-gradient(180deg,#fff,#fbf8ff);display:flex;flex-direction:column;gap:4px;min-height:64px}
+.theme-card b{font-size:12px}
+.theme-card span{font-size:10px;color:#6b6390;line-height:1.35}
+.theme-card.on{border-color:#f0a13a;background:linear-gradient(180deg,#fff5e2,#ffe9f2);
+  box-shadow:0 0 12px rgba(240,161,58,.22)}
 .menu-setup{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
 .menu-setup .row{align-items:center;margin:0}
 .menu-setup label{font-size:11px;font-weight:700;color:#8a6ab8;white-space:nowrap;flex:0 0 auto}
@@ -78,24 +85,32 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 #joy{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:2px solid rgba(107,75,181,.35);background:rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(240,161,58,.85);box-shadow:0 2px 10px rgba(240,161,58,.35)}
 #touchbtns{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
-#touchbtns button{width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.85);border:2px solid #c9bceb}
+#touchbtns button{width:66px;height:66px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.88);border:2px solid #c9bceb;touch-action:none}
 #mobileBar{display:none}
+#rotateTip{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(246,242,255,.97);z-index:12;padding:14px}
+#rotateTip.show{display:flex}
+#rotateTip h2{margin:8px 0 6px}
 @media(max-width:900px){
   #app{flex-direction:column}
   #stage{flex:1;height:auto;min-height:0}
   #touch{display:block}
-  #mobileBar{display:flex;gap:6px;position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:6;pointer-events:auto}
-  #mobileBar button{padding:5px 9px;font-size:11px;background:rgba(255,255,255,.85)}
+  #mobileBar{display:flex;gap:6px;position:absolute;top:calc(8px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;pointer-events:auto}
+  #mobileBar button{min-height:34px;padding:6px 10px;font-size:11px;font-weight:700;background:rgba(255,253,255,.92);border:1px solid #c9bceb;touch-action:none}
   .box{padding:14px}.cards{gap:8px}.card{width:min(31vw,200px);min-height:132px;padding:10px}
   .card b{font-size:13px}.card .v{font-size:11px}
   .menu-card{padding:14px}.menu-hero h2{font-size:22px}
   #menuChars{grid-template-columns:1fr 1fr}
+  .theme-grid{grid-template-columns:1fr 1fr}
   #menuChars .charbtn{padding:7px 9px}#menuChars .charbtn b{font-size:12px}
   .menu-detail{padding:8px 10px;font-size:11px;margin-top:8px}
 }
 @media(max-width:900px) and (orientation:landscape){
   #stage{height:100%}
   .box{padding:10px 14px;max-height:96%}.box h2{font-size:19px;margin-bottom:4px}.box .desc{margin-bottom:8px;font-size:11px}
+  .theme-grid{grid-template-columns:repeat(3,1fr);gap:5px}
+  .theme-card{padding:5px 7px;min-height:44px}
+  .theme-card b{font-size:11px}.theme-card span{font-size:9px}
   #menuChars .charbtn{flex:1 1 140px;min-width:0;padding:5px 6px;font-size:11px}
   #menuChars .charbtn b{font-size:11px}
   .menu-hero{margin-bottom:8px}.menu-hero h2{font-size:19px;margin-bottom:4px}
@@ -120,6 +135,13 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     </div>
     <div id="mobileBar"><button id="mPause">暂停</button><button id="mEnd">退出本局</button></div>
 
+    <div id="rotateTip"><div class="box" style="max-width:320px;text-align:center">
+      <div style="font-size:42px">📱↻</div>
+      <h2>✦ 请横屏游玩 ✦</h2>
+      <div class="sub">旋转设备至横屏可获得完整摇杆与战斗视野</div>
+      <button id="rotateDismiss" style="margin-top:14px">仍以竖屏继续</button>
+    </div></div>
+
     <div id="pauseOverlay" class="overlay hidden"><div class="box" style="max-width:420px">
       <h2>✦ 已暂停 ✦</h2>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
@@ -133,7 +155,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.4</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.5</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -146,13 +168,15 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
           <div id="menuChars"></div>
           <div class="menu-detail" id="menuDetail"></div>
           <div class="menu-divider"></div>
+          <div class="sec">✦ 选择地图</div>
+          <div id="menuThemes" class="theme-grid"></div>
+          <div class="menu-divider"></div>
           <div class="sec">✦ 开局设置</div>
           <div class="menu-setup">
             <div class="row"><button id="menuAtkBtn" data-atk="Ranged">远程法术</button><button id="menuRandomChar">🎲 随机角色</button></div>
-            <div class="row"><label>地图</label><select id="menuThemeSel"></select></div>
             <div class="row"><label>种子</label><input id="menuSeedInput" placeholder="留空随机"></div>
-            <div class="row"><label>主题</label><span class="sub" id="menuThemeDesc" style="margin:0"></span></div>
           </div>
+          <select id="menuThemeSel" style="display:none"></select>
           <div class="legend" style="text-align:left;margin-top:8px">
             <span style="color:#64748b">● 普通(白)</span> <span style="color:#3b9eff">● 精英(蓝)</span>
             <span style="color:#a855f7">● 史诗(紫)</span> <span style="color:#f43f5e">● 传说(红)</span>
@@ -195,7 +219,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.4';
+const VERSION='v1.0.5';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -230,6 +254,7 @@ const CFG={
     rangedRange:430,rangedKeepDistance:230},
   upgrade:{pctMin:10,pctMax:50,commonMax:20,eliteMax:30,epicMax:40,qualityCommon:68,qualityElite:88,
     qualityEpic:97,luckBonus:0.35,lifestealChance:0.08,lifestealMin:1,lifestealMax:5,
+    specialChance:0.55,specialChanceAfter:0.35,
     xpGainMin:1,xpGainMax:20,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
   element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25},
   event:{timedClearKills:8,surviveSeconds:20,maxDamageTaken:40,eventSpawnRate:1.0,
@@ -257,7 +282,7 @@ const CFG={
   minigame:{orbGoalRadius:48,brazierRadius:42,pushForce:160,brazierCount:3},
   char:{reginaldLuckBonus:8,reginaldMagnetChance:0.35,reginaldOrbCount:1,
     reginaldStarFallHeight:260,reginaldStarFallSpeed:680,reginaldStarBlastRadius:0,
-    reginaldMeteorBaseRadius:78,reginaldMeteorBaseDamageMul:0.75,reginaldStarDamageMul:1.0,
+    reginaldMeteorBaseRadius:78,reginaldMeteorRadiusCap:150,reginaldMeteorBaseDamageMul:0.75,reginaldStarDamageMul:1.0,
     reginaldSplitCount:2,reginaldSplitDamageMul:0.55,
     ludwigArmor:0.25,ludwigSpeedMul:0.85,ludwigRampStep:0.08,ludwigRampMax:0.40,
     ludwigArcDeg:100,ludwigOrbitRadius:88,ludwigOrbitHitRadius:24,ludwigWaveSpeed:520,ludwigWaveRange:520,
@@ -302,7 +327,8 @@ const STATS=[
   {id:'lifesteal',name:'吸血',names:['血吻','汲血之刃','猩红契约','永夜吸血鬼'],special:'lifesteal'},
   {id:'regen',name:'每秒回血',names:['疗愈微光','生命涌泉','圣痕复苏','不朽之心'],flat:true},
   {id:'maxHp',name:'最大生命',names:['体魄锻炼','坚韧壁垒','巨人之血','不灭神躯']},
-  {id:'xpGain',name:'经验倍率',names:['悟性','灵光一闪','顿悟之境','全知圣典'],special:'xpgain'}
+  {id:'xpGain',name:'经验倍率',names:['悟性','灵光一闪','顿悟之境','全知圣典'],special:'xpgain'},
+  {id:'pickupRadius',name:'经验吸收范围',names:['磁吸符','聚灵石','星辉磁石','万象引力']}
 ];
 const QUALITY=['普通','精英','史诗','传说'];
 const QCOLORS=['#64748b','#3b9eff','#a855f7','#f43f5e'];
@@ -379,7 +405,7 @@ class Rng{
 /* ================= 核心引擎 ================= */
 class Game{
   constructor(){this.rng=new Rng(1);this.phase='Menu';this.roomPhase='Combat';this.elapsed=0;
-    this.seed=1;this.theme='Open';this.paused=false;this.onUi=()=>{};
+    this.seed=1;this.theme='Open';this.paused=false;this.specialChanceOverride=-1;this.onUi=()=>{};
     this.activeTime=0;this.stage=1;this.timelineBosses=0;this.bossIdsUsed=[];
     this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
@@ -604,7 +630,7 @@ class Game{
   }
   onTimelineBossDefeated(){
     this.bossDecision=true;this.phase='BossDecision';
-    this.enemies=[];this.projectiles=[];this.bossNovas=[];this.telegraphs=[];
+    this.bossNovas=[];this.telegraphs=[];
     this.p.itemLog.unshift('击败 '+this.boss.name+' · '+this.boss.title);
     this.grantRelic();this.grantScroll('Damage');
     this.onUi();
@@ -630,8 +656,10 @@ class Game{
     this.bossDecision=false;this.endRun();
   }
   endRun(){this.phase='GameOver';this.deathCause='主动结束本局';this.onUi();}
-  xpForEnemy(e){return (e.kind==='Child'?CFG.player.xpChild:e.kind==='Charger'?CFG.player.xpCharger:
-    e.kind==='Splitter'?CFG.player.xpSplitter:CFG.player.xpRanged)*(e.elite?CFG.player.xpEliteMul:1);}
+  xpForEnemy(e){const base=e.kind==='Child'?CFG.player.xpChild:e.kind==='Charger'||e.kind==='Crab'?CFG.player.xpCharger:
+    e.kind==='Splitter'?CFG.player.xpSplitter:CFG.player.xpRanged;
+    const scale=1+0.12*(this.elapsed/60)+0.25*Math.max(0,this.stage-1);
+    return (e.elite?base*CFG.player.xpEliteMul:base)*scale;}
   enemyLabel(kind){return {Ranged:'独眼小恶魔',Charger:'狂野冲锋野猪',Splitter:'分裂果冻',Child:'小果冻',
     Slime:'薄荷史莱姆',Crab:'红钳螃蟹',Bee:'蜂蜜小蜂',Ghost:'提灯幽灵'}[kind]||'怪物';}
 
@@ -909,16 +937,23 @@ class Game{
     this.separateEnemies();
   }
   separateEnemies(){
-    const n=this.enemies.length;
+    const n=this.enemies.length,cell=128,grid=new Map();
+    for(let i=0;i<n;++i){const e=this.enemies[i];if(e.hp<=0)continue;
+      const key=Math.floor(e.x/cell)+','+Math.floor(e.y/cell);
+      let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(i);}
     for(let i=0;i<n;++i){const a=this.enemies[i];if(a.hp<=0)continue;
-      for(let j=i+1;j<n;++j){const b=this.enemies[j];if(b.hp<=0)continue;
-        const minD=(a.radius+b.radius)*1.85;
-        let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-        if(d>=minD)continue;
-        if(d<0.001){const ang=i*2.39996+j*0.7;dx=Math.cos(ang);dy=Math.sin(ang);d=1;}
-        const k=(minD-d)*0.5/d,px=dx*k,py=dy*k;
-        this.moveWithCollision(a,-px,-py,a.radius);
-        this.moveWithCollision(b,px,py,b.radius);
+      const cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
+      for(let ox=-1;ox<=1;++ox)for(let oy=-1;oy<=1;++oy){
+        const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;
+        for(const j of bucket){if(j<=i)continue;const b=this.enemies[j];if(b.hp<=0)continue;
+          const minD=(a.radius+b.radius)*1.85;
+          let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+          if(d>=minD)continue;
+          if(d<0.001){const ang=i*2.39996+j*0.7;dx=Math.cos(ang);dy=Math.sin(ang);d=1;}
+          const k=(minD-d)*0.5/d,px=dx*k,py=dy*k;
+          this.moveWithCollision(a,-px,-py,a.radius);
+          this.moveWithCollision(b,px,py,b.radius);
+        }
       }
     }
   }
@@ -994,7 +1029,7 @@ class Game{
     this.texts.push({x:b.x,y:b.y-b.radius-10,value:Math.round(actual),crit,life:0.85});
     if(b.hp<=0){
       if(b.timeline)this.onTimelineBossDefeated();
-      else{this.enemies=[];this.projectiles=[];this.p.itemLog.unshift('首领已击败 · 继续当前地图探索');}
+      else{this.p.itemLog.unshift('首领已击败 · 继续当前地图探索');}
     }
   }
   castBossAttack(atk){
@@ -1158,23 +1193,26 @@ class Game{
     const statChoices=[];
     const pool=STATS.filter(s=>s.id!=='luck'&&s.id!=='regen');
     if(this.rng.chance(c.lifestealChance))pool.push(STATS.find(s=>s.id==='lifesteal'));
-    const chosen=this.rng.shuffled(pool).slice(0,c.choices-1);
+    const avail=specialsForChar(this.p.character).filter(s=>
+      (s.id!=='LudwigBladeSize'||this.p.orbitSwords>0)&&
+      (s.branch<0||!this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id));
+    const spChance=this.specialChanceOverride>=0?this.specialChanceOverride:
+      (Object.keys(this.p.exclusiveBranch).length?c.specialChanceAfter:c.specialChance);
+    const offerSpecial=avail.length>0&&this.rng.chance(spChance);
+    const chosen=this.rng.shuffled(pool).slice(0,c.choices-(offerSpecial?1:0));
     for(const s of chosen){
-      const qi=rollQ();let pct=0,flat=0;
-      if(s.special==='lifesteal')pct=this.rng.range(c.lifestealMin,c.lifestealMax);
+      let qi=rollQ(),pct=0,flat=0,untiered=false;
+      if(s.special==='lifesteal'){qi=0;untiered=true;pct=this.rng.range(c.lifestealMin,c.lifestealMax);}
       else if(s.special==='xpgain')pct=this.rng.range(c.xpGainMin,c.xpGainMax);
       else{
         const mins=[10,c.commonMax,c.eliteMax,c.epicMax],maxs=[c.commonMax,c.eliteMax,c.epicMax,c.pctMax];
         pct=this.rng.range(mins[qi],maxs[qi]);
       }
-      statChoices.push({stat:s.name,id:s.id,name:s.names[qi],pct,flat,quality:qi});
+      statChoices.push({stat:s.name,id:s.id,name:s.names[qi],pct,flat,quality:qi,untiered});
     }
     // 角色专属流派卡：选定一个分支后另一分支永不再刷新
-    const avail=specialsForChar(this.p.character).filter(s=>
-      (s.id!=='LudwigBladeSize'||this.p.orbitSwords>0)&&
-      (s.branch<0||!this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id));
     const cards=[];
-    if(avail.length){
+    if(offerSpecial){
       const sp=this.rng.pick(avail),qi=rollQ();
       let pct=0,flat=0;
       if(sp.id==='ReginaldStarCount')flat=qi>=2?2:1;
@@ -1182,6 +1220,7 @@ class Game{
       else if(sp.id==='SunPillarCount'||sp.id==='MoonBoomerangCount')flat=1;
       else if(sp.id==='MoonBoomerangPierce'){flat=qi>=2?2:1;pct=this.rng.range(10+qi*4,15+qi*4);}
       else if(sp.id==='LudwigBladeSize')pct=this.rng.range(18+qi*6,24+qi*6);
+      else if(sp.id==='ReginaldBlastRadius')pct=this.rng.range(10+qi*3,14+qi*3);
       else pct=this.rng.range(20+qi*6,26+qi*6);
       cards.push({special:sp.id,stat:'✦ 角色流派',id:sp.id,name:sp.names[qi],pct,flat,quality:qi,
         desc:sp.effect(flat,pct)});
@@ -1201,7 +1240,8 @@ class Game{
         case 'ReginaldBlastRadius':
           if(p.starBlastRadius<=0){p.starBlastRadius=CFG.char.reginaldMeteorBaseRadius;
             p.starBlastDamageMul=CFG.char.reginaldMeteorBaseDamageMul;}
-          p.starBlastRadius*=factor;p.starBlastDamageMul+=d.pct/100;break;
+          p.starBlastRadius=Math.min(CFG.char.reginaldMeteorRadiusCap,p.starBlastRadius*factor);
+          p.starBlastDamageMul+=d.pct/200;break;
         case 'LudwigOrbitSwords':p.orbitSwords=Math.min(16,p.orbitSwords+d.flat);break;
         case 'LudwigSwordWave':p.swordWaveCount=Math.min(8,p.swordWaveCount+d.flat);break;
         case 'LudwigBladeSize':p.orbitBladeSize*=factor;break;
@@ -1210,7 +1250,7 @@ class Game{
         case 'MoonBoomerangCount':p.boomerangCount=Math.min(6,p.boomerangCount+d.flat);break;
         case 'MoonBoomerangPierce':p.boomerangPierce+=d.flat;p.boomerangRange+=60;p.lunarDamage+=d.pct/100;break;
       }
-      p.cardHistory.unshift(d.name+'('+QUALITY[d.quality]+')');
+      p.cardHistory.unshift(d.name+'('+(d.untiered?'特殊':QUALITY[d.quality])+')');
     }else{
       switch(d.id){
         case 'baseDamage':p.baseDamage*=factor;break;case 'skillDamage':p.skillDamage*=factor;break;
@@ -1219,6 +1259,7 @@ class Game{
         case 'critDamage':p.critMultiplier+=d.pct/100;break; // 累加，不累乘
         case 'luck':p.luck+=d.flat;break;
         case 'attackRange':p.attackRange=Math.min(CFG.player.rangeCap,p.attackRange*factor);break;
+        case 'pickupRadius':p.pickupRadius=Math.min(600,p.pickupRadius*factor);break;
         case 'cooldownReduction':{
           p.attackInterval=Math.max(CFG.player.minAttackInterval,p.attackInterval*(1-d.pct/100));
           p.cooldownReduction=Math.min(CFG.player.cdrCap,1-p.attackInterval/CFG.player.autoAttackInterval);
@@ -1229,7 +1270,7 @@ class Game{
         case 'maxHp':{const old=p.maxHp;p.maxHp*=factor;p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-old));break;}
         case 'xpGain':p.xpMultiplier=Math.min(CFG.player.xpMultiplierCap,p.xpMultiplier*factor);break;
       }
-      p.cardHistory.unshift(d.name+'('+QUALITY[d.quality]+')');
+      p.cardHistory.unshift(d.name+'('+(d.untiered?'特殊':QUALITY[d.quality])+')');
     }
     p.spellLevel++;
     if(p.spellLevel>=CFG.upgrade.contractSpellLevel&&!p.contractUnlocked){
@@ -2699,32 +2740,35 @@ class Game{
     }
   }
   drawHud(ctx,vw,vh){
-    // 左上等级徽章 + 血条 / 经验条
-    const bx=14,by=12,bw=362,bh=74,p=this.p;
+    const mobile=vw<=700,p=this.p;
+    // 左上等级徽章 + 血条 / 经验条（移动端留出右上角暂停按钮空间）
+    const bx=14,by=mobile?10:12,bw=mobile?Math.max(180,vw-128):362,bh=mobile?62:74;
     ctx.fillStyle='rgba(255,253,255,.94)';ctx.strokeStyle='rgba(166,146,220,.75)';ctx.lineWidth=1.5;
     roundRect(ctx,bx,by,bw,bh,12);ctx.fill();ctx.stroke();
-    const bg=ctx.createRadialGradient(bx+34,by+37,0,bx+34,by+37,24);
+    const br=mobile?17:22,bcx=bx+(mobile?28:34),bcy=by+bh/2;
+    const bg=ctx.createRadialGradient(bcx,bcy,0,bcx,bcy,br+2);
     bg.addColorStop(0,'#ffecb2');bg.addColorStop(1,'#ffb978');
     ctx.fillStyle=bg;ctx.strokeStyle='#f0a055';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(bx+34,by+37,22,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#5c3876';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(String(p.level),bx+34,by+37);
-    const barX=bx+62,barW=bw-76;
-    bar(ctx,barX,by+12,barW,18,p.hp/Math.max(1,p.maxHp),'#ff7a96','#ffb882');
-    bar(ctx,barX,by+42,barW,18,p.xp/Math.max(1,p.xpNeeded),'#6ec8ff','#bc9bff');
-    ctx.fillStyle='#362a54';ctx.font='bold 11px sans-serif';
-    ctx.fillText('♥ 生命  '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp),barX+barW/2,by+21);
-    ctx.fillText('★ 经验  '+Math.floor(p.xp)+' / '+p.xpNeeded,barX+barW/2,by+51);
-    let badgeY=by+bh+8;
+    ctx.beginPath();ctx.arc(bcx,bcy,br,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#5c3876';ctx.font='bold '+(mobile?14:18)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(String(p.level),bcx,bcy);
+    const barX=bx+(mobile?50:62),barW=bw-(mobile?60:76);
+    const barH=mobile?15:18,barY1=by+(mobile?9:12),barY2=by+(mobile?34:42);
+    bar(ctx,barX,barY1,barW,barH,p.hp/Math.max(1,p.maxHp),'#ff7a96','#ffb882');
+    bar(ctx,barX,barY2,barW,barH,p.xp/Math.max(1,p.xpNeeded),'#6ec8ff','#bc9bff');
+    ctx.fillStyle='#362a54';ctx.font='bold '+(mobile?10:11)+'px sans-serif';
+    ctx.fillText('♥ '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp),barX+barW/2,barY1+barH/2);
+    ctx.fillText('★ '+Math.floor(p.xp)+' / '+p.xpNeeded,barX+barW/2,barY2+barH/2);
+    let badgeY=by+bh+6;
     if(p.buff){ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#e09132';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,by+bh+8,190,26,8);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#5c3c6e';ctx.textAlign='left';
-      ctx.fillText('✦ '+p.buff.name+'  '+Math.ceil(p.buff.timer)+'s',bx+8,by+bh+21);}
-    badgeY+=p.buff?32:0;
+      roundRect(ctx,bx,badgeY,Math.min(mobile?bw:190,bw),26,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#5c3c6e';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
+      ctx.fillText('✦ '+p.buff.name+'  '+Math.ceil(p.buff.timer)+'s',bx+8,badgeY+13);
+      badgeY+=32;}
     if(this.inLava||this.onIce){
       const lava=this.inLava;
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle=lava?'#e64c30':'#38bdf8';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,badgeY,240,26,8);ctx.fill();ctx.stroke();
+      roundRect(ctx,bx,badgeY,Math.min(mobile?bw:240,bw),26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle=lava?'#b93020':'#1e78be';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText(lava?'⚠ 岩浆灼烧':'❄ 寒冰减速',bx+8,badgeY+13);
       badgeY+=32;
@@ -2735,23 +2779,25 @@ class Game{
         ss=String(Math.floor(this.activeTime%60)).padStart(2,'0');
       const cdTxt=cd<0?'首领已全部登场':'下位首领 '+String(Math.floor(cd/60)).padStart(2,'0')+':'+String(Math.floor(cd%60)).padStart(2,'0');
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#aa82eb';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,badgeY,300,26,8);ctx.fill();ctx.stroke();
-      ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
-      ctx.fillText('第 '+this.stage+' 关 · 有效时间 '+mm+':'+ss+' · '+cdTxt,bx+8,badgeY+13);
+      roundRect(ctx,bx,badgeY,mobile?bw:300,26,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold '+(mobile?10:11)+'px sans-serif';
+      ctx.fillText('第 '+this.stage+' 关 · '+mm+':'+ss+' · '+cdTxt,bx+8,badgeY+13);
     }
-    if(vw>700){
-      badgeY+=32;
+    if(!mobile){
+      const sy=badgeY+32;
       const elTxt=p.elements.length?p.elements.join('/'):'未融合';
       const info='伤害 '+Math.round(this.outgoingDamage())+' · 暴击 '+Math.round(p.critChance*100)+'% · 间隔 '+this.attackInterval().toFixed(2)+'s · '+elTxt;
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='rgba(166,146,220,.75)';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,badgeY,300,26,8);ctx.fill();ctx.stroke();
+      roundRect(ctx,bx,sy,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
-      ctx.fillText(info,bx+8,badgeY+13);
+      ctx.fillText(info,bx+8,sy+13);
     }
-    // 右上角任务卡
+    // 任务卡：桌面右上角，移动端紧凑置于状态栏下方
     const title=this.taskTitle(),prog=this.taskProgress();
+    let taskBottom=badgeY+4;
     if(title||prog){
-      const w=312,h=96,x=vw-w-14,y=12;
+      const w=mobile?Math.min(312,vw-28):312,h=96,
+        x=mobile?14:vw-w-14,y=mobile?badgeY+4:12;
       const ok=false;
       const col=title?'#d97706':ok?'#16a34a':'#e11d48';
       ctx.fillStyle='rgba(255,253,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;
@@ -2771,11 +2817,14 @@ class Game{
       bar(ctx,x+12,barY,w-24,8,clamp(ratio,0,1),title?'#fb923c':'#22c55e',title?'#facc15':'#4ade80');
       ctx.fillStyle='#6c6088';ctx.font='10px sans-serif';
       ctx.fillText(title?'奖励：额外卡牌':'奖励已结算',x+12,barY+20);
+      taskBottom=y+h+8;
     }
-    // 顶部中央首领血条
+    // 首领血条：桌面顶部居中，移动端置于任务卡下方
     if(this.hasBoss()){
-      const b=this.boss,left=14+362+10,right=vw-326-10;
-      const bbw=Math.min(430,Math.max(220,right-left)),bbx=(left+right-bbw)/2,bby=12;
+      const b=this.boss;
+      const bbw=mobile?vw-28:Math.min(430,Math.max(220,(vw-326-10)-(14+362+10)));
+      const bbx=mobile?14:((14+362+10)+(vw-326-10)-bbw)/2;
+      const bby=mobile?taskBottom:12;
       ctx.fillStyle='rgba(255,250,252,.94)';ctx.strokeStyle='rgba(240,92,120,.8)';ctx.lineWidth=1.5;
       roundRect(ctx,bbx,bby,bbw,62,12);ctx.fill();ctx.stroke();
       ctx.fillStyle=b.color||'#922e42';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
@@ -2788,8 +2837,7 @@ class Game{
       else{ctx.fillStyle='#705880';ctx.font='10px sans-serif';ctx.textAlign='right';
         ctx.fillText('HP '+Math.ceil(b.hp)+' / '+Math.ceil(b.maxHp),barX2+barW2,bby+49);}
     }
-    if(this.paused){ctx.fillStyle='rgba(15,10,28,.55)';ctx.fillRect(0,0,vw,vh);
-      ctx.fillStyle='#ffd166';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.fillText('已暂停 · 按 Esc 继续',vw/2,vh/2);}
+    if(this.paused){ctx.fillStyle='rgba(15,10,28,.45)';ctx.fillRect(0,0,vw,vh);}
   }
 }
 
@@ -2840,7 +2888,13 @@ function refreshMenuDesc(){
   $('menuAtkBtn').textContent=atkTxt;$('menuAtkBtn').classList.toggle('on',selAtk==='Melee');
   $('menuThemeSel').value=selTheme;
   const tDesc=(THEMES.find(t=>t.id===selTheme)||THEMES[0]).desc;
-  $('menuThemeDesc').textContent=tDesc;
+  const themeBox=$('menuThemes');themeBox.innerHTML='';
+  for(const t of THEMES){
+    const b=document.createElement('button');b.className='theme-card'+(t.id===selTheme?' on':'');
+    b.innerHTML='<b>'+t.name+'</b><span>'+t.desc+'</span>';
+    b.onclick=()=>{selTheme=t.id;refreshMenuDesc();};
+    themeBox.appendChild(b);
+  }
   charButtons($('menuChars'),refreshMenuDesc);
 }
 function showOverlay(id){
@@ -2852,13 +2906,15 @@ function setPaused(v){
   G.paused=!!v;
   $('mPause').textContent=G.paused?'继续':'暂停';
   if(G.paused&&G.phase==='Playing')showOverlay('pauseOverlay');
-  else if(!G.paused&&!$('pauseOverlay').classList.contains('hidden'))G.onUi();
+  else $('pauseOverlay').classList.add('hidden');
 }
 let lastSeed=0;
 function startGame(reuseSeed){
   const raw=reuseSeed?String(lastSeed):$('menuSeedInput').value.trim();
   let seed=raw?(Number(raw)>>>0)||hashText(raw):(Math.random()*0xffffffff)>>>0;
   lastSeed=seed;
+  if(matchMedia('(max-width:900px)').matches&&screen.orientation&&screen.orientation.lock)
+    screen.orientation.lock('landscape').catch(()=>{});
   G.start(selChar,selTheme,seed,selAtk);G.paused=false;setPaused(false);hideOverlays();
 }
 function hashText(s){let h=2166136261;for(let i=0;i<s.length;++i){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h||1;}
@@ -2887,7 +2943,7 @@ function refreshUi(){
         d.flat?'+'+d.flat:d.id==='lifesteal'?'+'+d.pct.toFixed(1)+'%':
         d.id==='xpGain'?'+'+d.pct.toFixed(0)+'%':'+'+d.pct.toFixed(0)+'% '+d.stat;
       const cur=d.special?'角色专属流派':'当前：'+formatStat(d.id,p[statProp(d.id)]);
-      b.innerHTML='<span class="q">['+(i+1)+'] '+QUALITY[d.quality]+' · '+d.stat+'</span>'+
+      b.innerHTML='<span class="q">['+(i+1)+'] '+(d.untiered?'特殊':QUALITY[d.quality])+' · '+d.stat+'</span>'+
         '<b style="color:'+QCOLORS[d.quality]+'">'+d.name+'</b><span class="v">'+val+'</span>'+
         '<span class="cur">'+cur+'</span>';
       b.onclick=()=>g.chooseCard(i);$('cardList').appendChild(b);
@@ -2948,7 +3004,7 @@ window.addEventListener('keydown',e=>{
   }
   else if(e.code==='Space'){if(G.p.attackType==='Melee')G.meleeSwing();else G.fireSpell();}
   else if(e.code==='ShiftLeft'||e.code==='ShiftRight')G.tryDodge(inputVector());
-  else if(e.code==='Escape'){setPaused(!G.paused);G.onUi();}
+  else if(e.code==='Escape'){if(G.phase==='Playing'||G.paused)setPaused(!G.paused);}
   else if(e.code==='KeyS')G.save();
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
@@ -2964,7 +3020,8 @@ $('gameVersion').textContent=VERSION;
 $('menuStart').onclick=()=>startGame(false);
 $('againBtn').onclick=()=>startGame(true);
 $('backMenuBtn').onclick=()=>{G.phase='Menu';showOverlay('menuOverlay');};
-$('tAtk').onclick=()=>G.fireSpell();$('tDodge').onclick=()=>G.tryDodge(inputVector());
+$('tAtk').onclick=()=>{if(G.p.attackType==='Melee')G.meleeSwing();else G.fireSpell();};
+$('tDodge').onclick=()=>G.tryDodge(inputVector());
 // 虚拟摇杆
 const joyEl=$('joy'),knob=$('knob');
 function moveKnob(cx,cy){if(!joyEl||!knob)return;
@@ -2984,7 +3041,17 @@ function resize(){
   cv.width=Math.max(320,Math.floor(r.width*dpr));cv.height=Math.max(240,Math.floor(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-window.addEventListener('resize',resize);
+let rotateDismissed=false;
+function checkOrientation(){
+  const mobile=matchMedia('(max-width:900px)').matches;
+  const portrait=matchMedia('(orientation:portrait)').matches;
+  $('rotateTip').classList.toggle('show',mobile&&portrait&&!rotateDismissed);
+}
+$('rotateDismiss').onclick=()=>{rotateDismissed=true;checkOrientation();};
+window.addEventListener('resize',()=>{resize();checkOrientation();});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{resize();checkOrientation();},120));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{resize();checkOrientation();});
+checkOrientation();
 refreshMenuDesc();resize();showOverlay('menuOverlay');
 if(G.load()){hideOverlays();G.onUi();}
 function loop(now){
