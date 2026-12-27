@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>星辉旅团 · 二次元 Roguelike</title>
+<title>星辉旅团 · Roguelike</title>
 <style>
 :root{
   --bg:#f6f3ff; --panel:rgba(255,253,255,.94); --line:#d8cef2;
@@ -155,7 +155,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.6</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.7</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -219,7 +219,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.6';
+const VERSION='v1.0.7';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -250,13 +250,14 @@ const CFG={
     crabHp:370,crabSpeed:82,crabDamage:8,beeHp:250,beeSpeed:128,beeDamage:7,beeInterval:2.4,
     beeRange:380,beeProjSpeed:240,ghostHp:290,ghostSpeed:98,ghostDamage:9,ghostInterval:3.0,
     ghostRange:360,ghostProjSpeed:205,
-    hpGrowth:0.012,dmgGrowth:0.004,spdGrowth:0.0015,growthCap:3.0,radius:15,eliteHpMul:2.5,eliteDmgMul:1.5,
+    hpGrowth:0.012,dmgGrowth:0.004,spdGrowth:0.0015,growthCap:3.0,endlessGrowthCap:0,radius:15,eliteHpMul:2.5,eliteDmgMul:1.5,
     rangedRange:430,rangedKeepDistance:230},
   upgrade:{pctMin:10,pctMax:50,commonMax:20,eliteMax:30,epicMax:40,qualityCommon:68,qualityElite:88,
     qualityEpic:97,luckBonus:0.35,lifestealChance:0.08,lifestealMin:1,lifestealMax:5,
     specialChance:0.55,specialChanceAfter:0.35,
     xpGainMin:1,xpGainMax:20,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
-  element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25},
+  element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25,
+    lightningChainDamageRatio:0.5,lightningChainRange:240,lightningChainTargets:3,lightningChainCd:0.25},
   event:{timedClearKills:8,surviveSeconds:20,maxDamageTaken:40,eventSpawnRate:1.0,
     inMapChance:0.45,maxPerFloor:2,bossSeconds:120,
     firstDelayMin:45,firstDelayMax:80,intervalMin:80,intervalMax:150,offerTimeout:60,
@@ -264,7 +265,7 @@ const CFG={
     mushroomCount:6,mushroomSeconds:60,mushroomMinGap:165,mushroomMinPlayerDist:150,
     mushroomMaxPlayerDist:560,mushroomPickupRadius:30,noDamageSeconds:30,
     swarmLead:60,swarmBase:14,swarmPerMinute:4,swarmInterval:1.8},
-  boss:{hpScale:0.08,baseHp:45000,baseShield:18000,baseSpeed:72,baseDamage:14,baseRadius:34,
+  boss:{hpScale:0.08,baseHp:45000,baseShield:18000,baseSpeed:72,baseDamage:26,baseRadius:34,
     attackInterval:2.2,novaTelegraph:1.1,novaRadius:185,novaDamageMul:1.2,
     beamTelegraph:0.9,beamLength:900,beamWidth:34,beamDamageMul:1.0,
     spiralCount:10,fanCount:5,ringCount:14,homingCount:2,projectileSpeed:210,
@@ -273,7 +274,7 @@ const CFG={
     shieldBreakWindow:5,shieldBreakVuln:1.5,shieldRespawn:20,shieldReduction:0.8,
     drReduction:0.5,drShockReduction:0.2,drShockDuration:5,
     enrageReinforceMul:0.5,mechanicDamage:18,explosionRadius:110},
-  timeline:{boss1:300,boss2:720,boss3:1200,bossTotal:10,attacksPerBoss:6,stageCount:3,
+  timeline:{boss1:300,boss2:720,boss3:1200,bossTotal:10,attacksPerBoss:8,stageCount:3,
     stage2HpMul:1.35,stage2DamageMul:1.25,stage2SpeedMul:1.10,stage2SpawnMul:1.25,
     stage3HpMul:1.80,stage3DamageMul:1.55,stage3SpeedMul:1.20,stage3SpawnMul:1.55,
     endlessPerCycle:0.30},
@@ -366,25 +367,25 @@ const BOSS_SKILL_NAMES=[
 ];
 const BOSS_DEFS=[
   {name:'阿斯特赖亚',title:'紫焰小魔王',color:'#8b4fd8',mechanic:0,hp:1.00,shield:1.00,speed:1.00,damage:1.00,radius:1.00,
-    model:'Imp',fx:'Fire',attacks:[0,1,6,2,7,4],skills:BOSS_SKILL_NAMES[0]},
+    model:'Imp',fx:'Fire',attacks:[0,1,2,3,4,5,6,7],skills:BOSS_SKILL_NAMES[0]},
   {name:'伊格尼斯',title:'熔核巨像',color:'#ff6b3a',mechanic:2,hp:0.92,shield:0,speed:1.05,damage:1.10,radius:1.15,
-    model:'LavaGolem',fx:'Lava',attacks:[5,1,6,3,0,4],skills:BOSS_SKILL_NAMES[1]},
+    model:'LavaGolem',fx:'Lava',attacks:[5,1,2,3,0,4,6,7],skills:BOSS_SKILL_NAMES[1]},
   {name:'塞拉菲娜',title:'霜寂雪巫',color:'#5bc8ff',mechanic:1,hp:1.05,shield:0,speed:0.92,damage:1.00,radius:1.00,
-    model:'SnowMage',fx:'Ice',attacks:[2,7,6,0,5,4],skills:BOSS_SKILL_NAMES[2]},
+    model:'SnowMage',fx:'Ice',attacks:[2,1,3,7,6,0,5,4],skills:BOSS_SKILL_NAMES[2]},
   {name:'阿努比斯',title:'骸骨之王',color:'#8fd46e',mechanic:1,hp:1.20,shield:0,speed:0.85,damage:1.15,radius:1.25,
-    model:'SkeletonKing',fx:'Soul',attacks:[4,2,0,6,3,7],skills:BOSS_SKILL_NAMES[3]},
+    model:'SkeletonKing',fx:'Soul',attacks:[4,2,1,0,6,3,5,7],skills:BOSS_SKILL_NAMES[3]},
   {name:'薇尔莉特',title:'莲花藤灵',color:'#4ec98b',mechanic:1,hp:0.96,shield:0,speed:1.15,damage:0.95,radius:0.92,
-    model:'LotusVine',fx:'Nature',attacks:[4,2,5,0,3,6],skills:BOSS_SKILL_NAMES[4]},
+    model:'LotusVine',fx:'Nature',attacks:[4,2,1,5,0,3,6,7],skills:BOSS_SKILL_NAMES[4]},
   {name:'欧米伽',title:'暗焰幼龙',color:'#ff7a3d',mechanic:0,hp:1.25,shield:1.30,speed:1.12,damage:1.20,radius:1.16,
-    model:'DarkDragon',fx:'Dragonfire',attacks:[5,7,1,6,2,3],skills:BOSS_SKILL_NAMES[5]},
+    model:'DarkDragon',fx:'Dragonfire',attacks:[5,7,1,0,2,3,6,4],skills:BOSS_SKILL_NAMES[5]},
   {name:'露娜莉丝',title:'菌伞魔菇',color:'#e35d6a',mechanic:2,hp:0.90,shield:0,speed:1.10,damage:1.05,radius:0.95,
-    model:'Mushroom',fx:'Spore',attacks:[5,1,0,2,6,4],skills:BOSS_SKILL_NAMES[6]},
+    model:'Mushroom',fx:'Spore',attacks:[5,1,0,2,3,6,4,7],skills:BOSS_SKILL_NAMES[6]},
   {name:'沃尔坎',title:'雷霆云灵',color:'#ffd54a',mechanic:0,hp:1.08,shield:1.15,speed:1.08,damage:1.05,radius:1.05,
-    model:'StormCloud',fx:'Lightning',attacks:[1,7,3,2,6,5],skills:BOSS_SKILL_NAMES[7]},
+    model:'StormCloud',fx:'Lightning',attacks:[1,7,0,3,2,6,5,4],skills:BOSS_SKILL_NAMES[7]},
   {name:'诺克提斯',title:'深渊水母',color:'#a48be8',mechanic:0,hp:1.10,shield:1.10,speed:0.98,damage:1.10,radius:1.05,
-    model:'Jellyfish',fx:'Abyss',attacks:[2,5,6,4,0,7],skills:BOSS_SKILL_NAMES[8]},
+    model:'Jellyfish',fx:'Abyss',attacks:[2,1,5,6,4,0,3,7],skills:BOSS_SKILL_NAMES[8]},
   {name:'索拉里斯',title:'星泡蛙皇',color:'#ffd98a',mechanic:2,hp:1.00,shield:0,speed:1.02,damage:1.12,radius:1.10,
-    model:'BubbleFrog',fx:'Bubble',attacks:[0,1,2,5,6,4],skills:BOSS_SKILL_NAMES[9]}
+    model:'BubbleFrog',fx:'Bubble',attacks:[0,1,2,3,5,6,4,7],skills:BOSS_SKILL_NAMES[9]}
 ];
 const SCROLLS=[{kind:'Damage',name:'狂暴卷轴'},{kind:'Speed',name:'疾风卷轴'},{kind:'Armor',name:'铁壁卷轴'},{kind:'Luck',name:'幸运卷轴'}];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -407,7 +408,7 @@ class Game{
   constructor(){this.rng=new Rng(1);this.phase='Menu';this.roomPhase='Combat';this.elapsed=0;
     this.seed=1;this.theme='Open';this.paused=false;this.specialChanceOverride=-1;this.onUi=()=>{};
     this.activeTime=0;this.stage=1;this.timelineBosses=0;this.bossIdsUsed=[];
-    this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];
+    this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];this.chainArcs=[];
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
     this.nextEventTimer=0;this.eventOfferTimer=0;}
   start(charId,theme,seed,atkType){
@@ -440,7 +441,7 @@ class Game{
         this.p.boomerangRange=CFG.char.moonBoomerangRange;break;
     }
     this.elapsed=0;this.activeTime=0;this.stage=1;this.timelineBosses=0;this.bossIdsUsed=[];
-    this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];
+    this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];this.chainArcs=[];
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
     this.nextEventTimer=this.rng.range(CFG.event.firstDelayMin,CFG.event.firstDelayMax);this.eventOfferTimer=0;
     this.damageDealt=0;this.kills=0;this.nextId=1;this.rerollsLeft=CFG.upgrade.rerolls;
@@ -484,7 +485,7 @@ class Game{
     this.roomPhase='Combat';this.phaseAfterLevel='Combat';this.roomTime=0;this.spawnAccum=0;
     this.enemies=[];this.projectiles=[];this.pickups=[];this.items=[];this.shrines=[];
     this.slashes=[];this.particles=[];this.texts=[];this.chains=[];
-    this.telegraphs=[];this.bossNovas=[];
+    this.telegraphs=[];this.bossNovas=[];this.chainArcs=[];
     this.stormStrikes=[];this.stormTimer=CFG.arena.stormInterval;this.inLava=false;this.onIce=false;
     this.minigame=null;this.boss=null;this.event=null;this.eventState=null;
     this.eventZone=null;this.mushrooms=[];this.eventOfferTimer=0;
@@ -579,9 +580,9 @@ class Game{
   }
   createEnemy(kind,pos,elite){
     const e=CFG.enemy,D=this.endlessDiff(),S=this.stageScale();
-    const hpG=Math.min(e.growthCap,1+e.hpGrowth*this.elapsed)*S.hp;
-    const dmgG=Math.min(e.growthCap,1+e.dmgGrowth*this.elapsed)*S.damage;
-    const spdG=Math.min(e.growthCap,1+e.spdGrowth*this.elapsed)*S.speed;
+    const cap=this.endlessMode?e.endlessGrowthCap:e.growthCap;
+    const grow=(perSec,stageMul)=>{const v=1+perSec*this.elapsed;return (cap>0?Math.min(cap,v):v)*stageMul;};
+    const hpG=grow(e.hpGrowth,S.hp),dmgG=grow(e.dmgGrowth,S.damage),spdG=grow(e.spdGrowth,S.speed);
     let hp,spd,dmg;
     switch(kind){
       case 'Charger':hp=e.chargerHp;spd=e.chargerSpeed;dmg=e.chargerDamage;break;
@@ -961,6 +962,7 @@ class Game{
     const el=e.elem;
     for(const k of ['Fire','Ice','Lightning','brittle'])if(el[k]>0)el[k]=Math.max(0,el[k]-dt);
     if(el.cd>0)el.cd=Math.max(0,el.cd-dt);
+    if(el.chainCd>0)el.chainCd=Math.max(0,el.chainCd-dt);
     if(el.Fire>0){e.hp-=4*dt;if(e.hp<=0)this.onKill(e);}
   }
   applyElement(e,elem,incoming){
@@ -982,9 +984,27 @@ class Game{
     }
     return incoming;
   }
+  triggerLightningChain(src){
+    const el=CFG.element,chainDmg=this.outgoingDamage()*el.lightningChainDamageRatio;
+    let jumps=0;
+    for(let i=0;i<this.enemies.length&&jumps<el.lightningChainTargets;++i){
+      const o=this.enemies[i];
+      if(o.hp<=0||o.id===src.id||o.elem.chainCd>0)continue;
+      if(dist(o,src)>el.lightningChainRange)continue;
+      this.chainArcs.push({x1:src.x,y1:src.y,x2:o.x,y2:o.y,life:0.18});
+      o.elem.chainCd=el.lightningChainCd;
+      ++jumps;
+      this.damageEnemy(o,chainDmg,null,true);
+    }
+    if(jumps<el.lightningChainTargets&&this.hasBoss()&&dist(this.boss,src)<=el.lightningChainRange+this.boss.radius){
+      this.chainArcs.push({x1:src.x,y1:src.y,x2:this.boss.x,y2:this.boss.y,life:0.18});
+      this.damageBoss(chainDmg,null);
+    }
+  }
   damageEnemy(e,amount,elem,fromChain){
     if(e.hp<=0)return;
     amount=this.applyElement(e,elem,amount);
+    if(elem==='Lightning'&&!fromChain)this.triggerLightningChain(e);
     let mul=1;
     if(e.elite&&e.affix===1)mul*=0.5;
     if(e.elem.brittle>0)mul*=1.2;
@@ -1071,7 +1091,7 @@ class Game{
       const minionPool=['Crab','Bee','Ghost','Slime','Ranged'];
       for(let i=0;i<B.reinforceCount;++i){const sp2=this.spawnPoint();
         if(sp2)this.enemies.push(this.createEnemy(this.rng.pick(minionPool),sp2,false));}}
-    // 十位首领：从各自 6 种攻击中随机施展，不连续重复
+    // 十位首领：从各自 8 种攻击中随机施展，不连续重复
     if(b.defId!==undefined&&b.attacks&&b.attacks.length>=CFG.timeline.attacksPerBoss){
       b.attackTimer-=dt;
       if(b.attackTimer<=0){
@@ -1368,6 +1388,7 @@ class Game{
     for(const t of this.texts){t.life-=dt;t.y-=26*dt;}this.texts=this.texts.filter(t=>t.life>0);
     for(const q of this.particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.95;q.vy*=0.95;}
     this.particles=this.particles.filter(q=>q.life>0);
+    for(const a of this.chainArcs)a.life-=dt;this.chainArcs=this.chainArcs.filter(a=>a.life>0);
     for(let i=this.telegraphs.length-1;i>=0;--i){
       const t=this.telegraphs[i];t.life-=dt;
       if(t.life<=0){
@@ -2660,13 +2681,31 @@ class Game{
       }else if(fx==='Lightning'){
         ctx.strokeStyle='#fffaaa';ctx.lineWidth=2.4;ctx.lineCap='round';ctx.beginPath();
         ctx.moveTo(-R*1.5,-5);ctx.lineTo(-2,5);ctx.lineTo(2,-5);ctx.lineTo(R*1.5,5);ctx.stroke();
-      }else if(fx==='Bubble'||fx==='Spore'||fx==='Abyss'||fx==='Soul'){
+      }else if(fx==='Bubble'){
         ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.fillStyle=hexA(col,.28);
         ctx.beginPath();ctx.arc(0,0,R*1.25,0,Math.PI*2);ctx.fill();ctx.stroke();
         ctx.fillStyle='rgba(255,255,255,.82)';ctx.beginPath();ctx.arc(-R*.35,-R*.35,2.2,0,Math.PI*2);ctx.fill();
-      }else if(fx==='Fire'||fx==='Lava'||fx==='Dragonfire'||fx==='Nature'){
-        ctx.fillStyle='#ffe078';ctx.beginPath();ctx.ellipse(0,0,R*.95,R*.65,0,0,Math.PI*2);ctx.fill();
+      }else if(fx==='Soul'){
+        ctx.strokeStyle='rgba(190,255,160,.9)';ctx.lineWidth=1.4;ctx.fillStyle=hexA('#78dc6e',.6);
+        ctx.beginPath();ctx.moveTo(R*1.2,0);ctx.quadraticCurveTo(0,-R*1.1,-R*1.2,0);
+        ctx.quadraticCurveTo(0,R*1.1,R*1.2,0);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#143c19';ctx.beginPath();ctx.arc(R*.25,-R*.2,1.8,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(R*.25,R*.2,1.8,0,Math.PI*2);ctx.fill();
+      }else if(fx==='Nature'){
+        ctx.strokeStyle='rgba(220,255,210,.8)';ctx.lineWidth=1;ctx.fillStyle=col;
+        for(let k=0;k<5;k++){const a=k*Math.PI*2/5;
+          ctx.beginPath();ctx.ellipse(Math.cos(a)*R*.6,Math.sin(a)*R*.6,R*.55,R*.3,a,0,Math.PI*2);ctx.fill();ctx.stroke();}
+      }else if(fx==='Spore'){
+        for(let k=0;k<4;k++){ctx.fillStyle='rgba(255,170,190,'+(.6+k*.08)+')';
+          ctx.beginPath();ctx.arc(-R*.6+k*R*.45,(k%2?1:-1)*R*.35,2.6,0,Math.PI*2);ctx.fill();}
+      }else if(fx==='Abyss'){
+        ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,R,.5,5.7);ctx.stroke();
+        ctx.beginPath();ctx.arc(0,0,R*.55,2.1,6.6);ctx.stroke();
+      }else if(fx==='Fire'||fx==='Lava'||fx==='Dragonfire'){
+        ctx.fillStyle=fx==='Lava'?'#ff7828':'#ffe078';ctx.beginPath();ctx.ellipse(0,0,R*.95,R*.65,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#ffffeb';ctx.beginPath();ctx.ellipse(R*.25,0,R*.4,R*.3,0,0,Math.PI*2);ctx.fill();
+        if(fx==='Dragonfire'){ctx.fillStyle='rgba(255,130,50,.85)';ctx.beginPath();
+          ctx.moveTo(0,0);ctx.lineTo(-R*1.3,-R*1.1);ctx.lineTo(-R*.4,-R*.2);ctx.lineTo(-R*1.3,R*1.1);ctx.closePath();ctx.fill();}
       }else{
         ctx.fillStyle=col;ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.2;
         ctx.beginPath();ctx.arc(0,0,R*.9,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -2675,6 +2714,15 @@ class Game{
     }
   }
   drawEffects(ctx){
+    for(const a of this.chainArcs){
+      const alpha=clamp(a.life/0.18,0,1),dx=a.x2-a.x1,dy=a.y2-a.y1;
+      const len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(3,Math.floor(len/32));
+      ctx.strokeStyle='rgba(255,246,150,'+(.95*alpha)+')';ctx.lineWidth=2.6;ctx.lineCap='round';
+      ctx.beginPath();
+      for(let k=0;k<=steps;k++){const f=k/steps,off=(k===0||k===steps)?0:(k%2?9:-9);
+        const x=a.x1+dx*f+nx*off,y=a.y1+dy*f+ny*off;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+      ctx.stroke();
+    }
     for(const s of this.slashes){
       const a=clamp(s.life/0.24,0,1);ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
       if(s.flame){
