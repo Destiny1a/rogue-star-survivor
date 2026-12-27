@@ -155,7 +155,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.5</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.6</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -219,7 +219,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.5';
+const VERSION='v1.0.6';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -3043,9 +3043,10 @@ function resize(){
 }
 let rotateDismissed=false;
 function checkOrientation(){
+  const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
   const mobile=matchMedia('(max-width:900px)').matches;
   const portrait=matchMedia('(orientation:portrait)').matches;
-  $('rotateTip').classList.toggle('show',mobile&&portrait&&!rotateDismissed);
+  $('rotateTip').classList.toggle('show',touchDevice&&mobile&&portrait&&!rotateDismissed);
 }
 $('rotateDismiss').onclick=()=>{rotateDismissed=true;checkOrientation();};
 window.addEventListener('resize',()=>{resize();checkOrientation();});
