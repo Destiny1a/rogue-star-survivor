@@ -1,7 +1,7 @@
-{
-  "version": "v1.0.0",
-  "updated": "2026-12-27",
-  "web": "index.html",
-  "desktop": "RogueQt-v1.0.0.exe",
-  "notes": "随机时间事件、60秒未接取消失、额外卡牌软锁修复、人物模型美化、版本号显示"
+﻿{
+    "desktop":  "RogueQt-v1.0.1.exe",
+    "web":  "index.html",
+    "version":  "v1.0.1",
+    "updated":  "2026-12-27",
+    "notes":  "增量更新，详见提交记录"
 }
