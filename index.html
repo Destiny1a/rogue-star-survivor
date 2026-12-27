@@ -133,7 +133,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.3</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.4</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -195,7 +195,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.3';
+const VERSION='v1.0.4';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -260,13 +260,14 @@ const CFG={
     reginaldMeteorBaseRadius:78,reginaldMeteorBaseDamageMul:0.75,reginaldStarDamageMul:1.0,
     reginaldSplitCount:2,reginaldSplitDamageMul:0.55,
     ludwigArmor:0.25,ludwigSpeedMul:0.85,ludwigRampStep:0.08,ludwigRampMax:0.40,
+    ludwigArcDeg:100,ludwigOrbitRadius:88,ludwigOrbitHitRadius:24,ludwigWaveSpeed:520,ludwigWaveRange:520,
     sunDamageBonus:0.10,sunPillarWidth:22,sunPillarPierce:4,sunRange:210,
     moonDamageBonus:0.10,moonDamageReduce:0.20,moonBoomerangPierce:2,moonBoomerangRange:320},
   endless:{startFloor:5,roomsPerCycle:3,difficultyPerCycle:0.18,bossHpPerCycle:0.25,spawnRatePerCycle:0.10,spawnRateCap:8.0,portalRadius:46}
 };
 const CHARACTERS=[
   {id:'Reginald',name:'雷金纳德·星体法师',short:'星体法师',color:'#7fa8ff',talent:'+幸运 / 药水磁铁概率',sig:'天降星体（单体砸落，无爆炸）',atk:'Ranged',desc:'流派：星陨连降 / 星爆余波'},
-  {id:'Ludwig',name:'路德维希·大宝剑',short:'大宝剑',color:'#ff9e7a',talent:'+护甲 / -移速',sig:'奥术阔剑（挥剑抖剑增伤）',atk:'Melee',desc:'流派：环绕双剑 / 剑气斩'},
+  {id:'Ludwig',name:'路德维希·大宝剑',short:'大宝剑',color:'#ff9e7a',talent:'+护甲 / -移速',sig:'奥术阔剑（小范围弧形劈砍，抖剑增伤）',atk:'Melee',desc:'流派：环绕剑（可选剑刃大小） / 剑气斩'},
   {id:'SunMage',name:'太阳法师',short:'太阳法师',color:'#ffbe55',talent:'+太阳伤害',sig:'火柱（自动锁定最近怪物，喷射火柱）',atk:'Ranged',desc:'流派：烈焰巨柱 / 多重火柱'},
   {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：双月回旋 / 新月贯穿'}
 ];
@@ -280,12 +281,13 @@ const THEMES=[
 const SPECIALS=[
   {id:'ReginaldStarCount',branch:0,char:'Reginald',names:['星陨连降','群星坠落','星河倾泻','万千星陨'],effect:(f,p)=>'星体流派：每次同时攻击怪物数 +'+f+'（单体）'},
   {id:'ReginaldBlastRadius',branch:0,char:'Reginald',names:['星爆余波','星辉震荡','超新星爆','终焉星爆'],effect:(f,p)=>'陨石流派：解锁/强化爆炸范围与伤害 +'+Math.round(p)+'%'},
-  {id:'LudwigOrbitSwords',branch:1,char:'Ludwig',names:['环绕双剑','四象剑阵','万剑归宗','天剑领域'],effect:(f,p)=>'环绕流派：额外召唤 '+f+' 把剑环绕周围造成伤害'},
-  {id:'LudwigSwordWave',branch:1,char:'Ludwig',names:['剑气斩','破空剑气','千剑破空','无上剑域'],effect:(f,p)=>'剑气流派：挥剑额外发射穿透剑气 +'+f},
+  {id:'LudwigOrbitSwords',branch:1,char:'Ludwig',names:['环绕双剑','四象剑阵','万剑归宗','天剑领域'],effect:(f,p)=>'环绕流派：放弃基础劈砍，环绕剑 +'+f+' 把'},
+  {id:'LudwigSwordWave',branch:1,char:'Ludwig',names:['剑气斩','破空剑气','千剑破空','无上剑域'],effect:(f,p)=>'剑气流派：放弃基础劈砍，蓄力向最近敌人发射穿透剑气 +'+f},
   {id:'SunPillarWidth',branch:2,char:'SunMage',names:['烈焰巨柱','熔日光柱','炎狱天柱','焚天烈阳'],effect:(f,p)=>'火柱流派：火柱宽度与伤害 +'+Math.round(p)+'%'},
   {id:'SunPillarCount',branch:2,char:'SunMage',names:['多重火柱','烈日连喷','九阳齐射','万阳焚世'],effect:(f,p)=>'多重火柱流派：同时喷射火柱数量 +'+f},
   {id:'MoonBoomerangCount',branch:3,char:'MoonMage',names:['双月回旋','三弦月刃','月影连环','满月乱舞'],effect:(f,p)=>'新月月牙数量 +'+f},
-  {id:'MoonBoomerangPierce',branch:3,char:'MoonMage',names:['新月贯穿','银月破空','月华穿云','永夜月蚀'],effect:(f,p)=>'月牙穿透 +'+f+' / 射程 +60 / 月伤 +'+Math.round(p)+'%'}
+  {id:'MoonBoomerangPierce',branch:3,char:'MoonMage',names:['新月贯穿','银月破空','月华穿云','永夜月蚀'],effect:(f,p)=>'月牙穿透 +'+f+' / 射程 +60 / 月伤 +'+Math.round(p)+'%'},
+  {id:'LudwigBladeSize',branch:-1,char:'Ludwig',names:['剑刃磨砺','阔刃锻造','巨剑成型','开天巨刃'],effect:(f,p)=>'环绕剑刃大小 +'+Math.round(p)+'%（攻击范围提升）'}
 ];
 const specialsForChar=id=>SPECIALS.filter(s=>s.char===id);
 const STATS=[
@@ -393,7 +395,7 @@ class Game{
       projectileSpeed:c.projectileSpeed,projectileRadius:c.projectileRadius,dodgeCd:0,lifesteal:0,
       armor:0,magnetChance:0,solarDamage:0,lunarDamage:0,lunarReduce:0,swordRamp:0,swordRampStep:0,swordRampMax:0,
       starCount:1,starBlastRadius:CFG.char.reginaldStarBlastRadius,starBlastDamageMul:0,starDamageMul:CFG.char.reginaldStarDamageMul,
-      swordWaveCount:0,orbitSwords:0,orbitAngle:0,orbitTick:0,
+      swordWaveCount:0,orbitSwords:0,orbitAngle:0,orbitTick:0,orbitBladeSize:1,waveCharge:0,
       sunPillarWidth:CFG.char.sunPillarWidth,sunPillarPierce:CFG.char.sunPillarPierce,sunPillarCount:1,
       sunPillarRange:CFG.char.sunRange,boomerangCount:1,boomerangPierce:CFG.char.moonBoomerangPierce,
       splitCount:0,splitDamageMul:0,boomerangRange:0,
@@ -709,21 +711,24 @@ class Game{
     this.inLava=this.theme==='Magma'&&this.inHazard('lava');
     if(this.inLava)this.damagePlayer(p.maxHp*CFG.arena.lavaDpsRatio*dt,'岩浆灼烧',true);
     p.attackTimer-=dt;
+    const waveBranch=p.character==='Ludwig'&&p.exclusiveBranch[1]==='LudwigSwordWave';
+    p.waveCharge=waveBranch?clamp(1-p.attackTimer/Math.max(0.05,this.attackInterval()),0,1):0;
     if(p.attackTimer<=0&&(this.enemies.length>0||this.hasBoss())){
       p.attackTimer=this.attackInterval();
       if(p.attackType==='Melee')this.meleeSwing();else this.fireSpell();
     }
-    // 路德维希「环绕双剑」：飞剑绕角色旋转，接触怪物造成伤害
+    // 路德维希「环绕剑」：飞剑绕角色旋转，接触怪物造成伤害
     if(p.orbitSwords>0){
       p.orbitAngle+=dt*3.4;p.orbitTick-=dt;
       if(p.orbitTick<=0){
         p.orbitTick=0.34;
         const dmg=this.outgoingDamage()*this.sigMul()*0.55,elem=p.elements.length?p.elements[0]:null;
+        const orbitR=CFG.char.ludwigOrbitRadius,hitR=CFG.char.ludwigOrbitHitRadius*p.orbitBladeSize;
         for(let i=0;i<p.orbitSwords;++i){
           const a=p.orbitAngle+i*Math.PI*2/p.orbitSwords;
-          const sx=p.x+Math.cos(a)*76,sy=p.y+Math.sin(a)*76;
-          for(const e of this.enemies)if(e.hp>0&&dist({x:sx,y:sy},e)<e.radius+18)this.damageEnemy(e,dmg,elem,false);
-          if(this.hasBoss()&&dist({x:sx,y:sy},this.boss)<this.boss.radius+18)this.damageBoss(dmg,elem);
+          const sx=p.x+Math.cos(a)*orbitR,sy=p.y+Math.sin(a)*orbitR;
+          for(const e of this.enemies)if(e.hp>0&&dist({x:sx,y:sy},e)<e.radius+hitR)this.damageEnemy(e,dmg,elem,false);
+          if(this.hasBoss()&&dist({x:sx,y:sy},this.boss)<this.boss.radius+hitR)this.damageBoss(dmg,elem);
         }
       }
     }
@@ -734,32 +739,43 @@ class Game{
     for(let i=0;i<8;++i)this.moveWithCollision(p,d.x*(CFG.player.dodgeDistance/8),d.y*(CFG.player.dodgeDistance/8),CFG.player.radius);
     p.dodgeCd=CFG.player.dodgeCooldown;p.invuln=Math.max(p.invuln,CFG.player.dodgeInvuln);
   }
+  emitSwordWave(){
+    const p=this.p,ch=CFG.char;
+    const dmg=this.outgoingDamage()*this.sigMul()*(0.85+0.12*p.swordWaveCount);
+    const elem=this.nextElement();
+    let target=null,best=ch.ludwigWaveRange;
+    for(const e of this.enemies){if(e.hp<=0)continue;const d=dist(e,p);if(d<best){best=d;target=e;}}
+    if(this.hasBoss()){const d=dist(this.boss,p);if(d<best){best=d;target=null;}}
+    let dx=target?target.x-p.x:p.facing.x,dy=target?target.y-p.y:p.facing.y;
+    const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+    const range=ch.ludwigWaveRange+p.swordWaveCount*45;
+    this.addProj({x:p.x,y:p.y,vx:dx*ch.ludwigWaveSpeed,vy:dy*ch.ludwigWaveSpeed,
+      damage:dmg,radius:22+3*p.swordWaveCount,life:range/ch.ludwigWaveSpeed,
+      pierce:3+p.swordWaveCount,pierceMax:3+p.swordWaveCount,
+      maxTravel:range,swordWave:true,element:elem});
+  }
   meleeSwing(){
     const c=CFG.player,p=this.p;
+    if(p.character==='Ludwig'){
+      if(p.exclusiveBranch[1]==='LudwigOrbitSwords')return;
+      if(p.exclusiveBranch[1]==='LudwigSwordWave'){this.emitSwordWave();return;}
+    }
     const baseAngle=Math.atan2(p.facing.y,p.facing.x);
-    const full=p.character==='Ludwig'||p.character==='SunMage';
-    let radius=p.attackRange;
-    if(p.character==='Ludwig')radius=Math.max(radius+30,160);
-    if(p.character==='SunMage')radius=c.sunPulseRadius;
-    if(p.character==='Ludwig')p.swordRamp=Math.min(p.swordRampMax,p.swordRamp+p.swordRampStep);
+    const full=p.character==='SunMage';
+    let radius=p.attackRange,arcDeg=p.character==='MoonMage'?160:c.meleeArcDeg;
+    if(p.character==='Ludwig'){radius=p.attackRange+10;arcDeg=CFG.char.ludwigArcDeg;
+      p.swordRamp=Math.min(p.swordRampMax,p.swordRamp+p.swordRampStep);}
+    if(p.character==='SunMage')radius=CFG.char.sunPulseRadius;
     const dmg=this.outgoingDamage()*this.sigMul();
     // 太阳法师唯一基础攻击为自动锁定火柱：不再叠加近战范围伤害
     if(p.character==='SunMage'){this.emitSunPillar(dmg);return;}
     const elem=this.nextElement();
-    this.slashes.push({x:p.x,y:p.y,angle:baseAngle,radius,life:0.24,full,arc:this.p.character==='MoonMage'?160:c.meleeArcDeg});
+    this.slashes.push({x:p.x,y:p.y,angle:baseAngle,radius,life:0.24,full,arc:arcDeg});
     const inRange=t=>{const d=dist(t,p);if(d>radius+18)return false;if(full)return true;
       const a=Math.atan2(t.y-p.y,t.x-p.x),diff=Math.atan2(Math.sin(a-baseAngle),Math.cos(a-baseAngle));
-      return Math.abs(diff)<=arcToRad(this.p.character==='MoonMage'?160:c.meleeArcDeg)/2;};
+      return Math.abs(diff)<=arcToRad(arcDeg)/2;};
     for(const e of this.enemies)if(e.hp>0&&inRange(e))this.damageEnemy(e,dmg,elem,false);
     if(this.hasBoss()&&inRange(this.boss))this.damageBoss(dmg,elem);
-    if(p.character==='Ludwig'&&p.swordWaveCount>0){
-      for(let i=0;i<p.swordWaveCount;++i){
-        const a=baseAngle+(i-(p.swordWaveCount-1)/2)*0.28;
-        this.addProj({x:p.x,y:p.y,vx:Math.cos(a)*p.projectileSpeed*0.95,vy:Math.sin(a)*p.projectileSpeed*0.95,
-          damage:dmg*0.55,radius:12,life:(radius+80)/(p.projectileSpeed*0.95),pierce:2,
-          boomerang:true,maxTravel:radius+60,element:elem});
-      }
-    }
   }
   nextElement(){if(!this.p.elements.length)return null;
     this.p.attackSeq=(this.p.attackSeq||0)+1;return this.p.elements[this.p.attackSeq%this.p.elements.length];}
@@ -1155,15 +1171,17 @@ class Game{
     }
     // 角色专属流派卡：选定一个分支后另一分支永不再刷新
     const avail=specialsForChar(this.p.character).filter(s=>
-      !this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id);
+      (s.id!=='LudwigBladeSize'||this.p.orbitSwords>0)&&
+      (s.branch<0||!this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id));
     const cards=[];
     if(avail.length){
       const sp=this.rng.pick(avail),qi=rollQ();
       let pct=0,flat=0;
       if(sp.id==='ReginaldStarCount')flat=qi>=2?2:1;
-      else if(sp.id==='LudwigOrbitSwords')flat=2;
-      else if(sp.id==='LudwigSwordWave'||sp.id==='SunPillarCount'||sp.id==='MoonBoomerangCount')flat=1;
+      else if(sp.id==='LudwigOrbitSwords'||sp.id==='LudwigSwordWave')flat=qi+1;
+      else if(sp.id==='SunPillarCount'||sp.id==='MoonBoomerangCount')flat=1;
       else if(sp.id==='MoonBoomerangPierce'){flat=qi>=2?2:1;pct=this.rng.range(10+qi*4,15+qi*4);}
+      else if(sp.id==='LudwigBladeSize')pct=this.rng.range(18+qi*6,24+qi*6);
       else pct=this.rng.range(20+qi*6,26+qi*6);
       cards.push({special:sp.id,stat:'✦ 角色流派',id:sp.id,name:sp.names[qi],pct,flat,quality:qi,
         desc:sp.effect(flat,pct)});
@@ -1184,8 +1202,9 @@ class Game{
           if(p.starBlastRadius<=0){p.starBlastRadius=CFG.char.reginaldMeteorBaseRadius;
             p.starBlastDamageMul=CFG.char.reginaldMeteorBaseDamageMul;}
           p.starBlastRadius*=factor;p.starBlastDamageMul+=d.pct/100;break;
-        case 'LudwigOrbitSwords':p.orbitSwords=Math.min(6,p.orbitSwords+d.flat);break;
-        case 'LudwigSwordWave':p.swordWaveCount=Math.min(6,p.swordWaveCount+d.flat);break;
+        case 'LudwigOrbitSwords':p.orbitSwords=Math.min(16,p.orbitSwords+d.flat);break;
+        case 'LudwigSwordWave':p.swordWaveCount=Math.min(8,p.swordWaveCount+d.flat);break;
+        case 'LudwigBladeSize':p.orbitBladeSize*=factor;break;
         case 'SunPillarWidth':p.sunPillarWidth*=factor;p.solarDamage+=d.pct/100;break;
         case 'SunPillarCount':p.sunPillarCount=Math.min(5,p.sunPillarCount+d.flat);break;
         case 'MoonBoomerangCount':p.boomerangCount=Math.min(6,p.boomerangCount+d.flat);break;
@@ -1939,12 +1958,13 @@ class Game{
       for(let i=0;i<(p.character==='Reginald'?3:4);++i){const a=t*1.8+i*Math.PI*2/(p.character==='Reginald'?3:4);
         starPath(ctx,Math.cos(a)*24,-16+Math.sin(a)*11,1.8,1);ctx.fillStyle=col;ctx.fill();}
     }
-    // 路德维希「环绕双剑」：绕角色旋转的飞剑实体
+    // 路德维希「环绕剑」：绕角色旋转的飞剑实体，剑刃大小随强化成长
     if(p.orbitSwords>0){
+      const bs=Math.max(0.7,p.orbitBladeSize||1),orbitR=CFG.char.ludwigOrbitRadius;
       for(let i=0;i<p.orbitSwords;++i){
         const a=p.orbitAngle+i*Math.PI*2/p.orbitSwords;
-        const sx=Math.cos(a)*76,sy=Math.sin(a)*76;
-        ctx.save();ctx.translate(sx,sy);ctx.rotate(a+Math.PI/2);
+        const sx=Math.cos(a)*orbitR,sy=Math.sin(a)*orbitR;
+        ctx.save();ctx.translate(sx,sy);ctx.rotate(a+Math.PI/2);ctx.scale(bs,bs);
         const sg=ctx.createRadialGradient(0,0,0,0,0,13);
         sg.addColorStop(0,'rgba(170,235,255,.5)');sg.addColorStop(1,'rgba(170,235,255,0)');
         ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
@@ -1954,6 +1974,13 @@ class Game{
         ctx.strokeStyle='#eebe62';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(0,11);ctx.stroke();
         ctx.restore();
       }
+    }
+    // 路德维希「剑气斩」蓄力光环
+    if(p.waveCharge>0){
+      const r=26+16*p.waveCharge;
+      ctx.strokeStyle='rgba(150,225,255,'+(0.35+0.55*p.waveCharge)+')';
+      ctx.lineWidth=2+1.5*p.waveCharge;
+      ctx.beginPath();ctx.arc(0,0,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p.waveCharge);ctx.stroke();
     }
     ctx.globalAlpha=1;ctx.restore();
     if(p.buff){ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.setLineDash([5,4]);
@@ -2547,6 +2574,20 @@ class Game{
       g.addColorStop(.8,'rgba(255,225,110,.95)');g.addColorStop(1,'#ffffeb');
       ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(-24,0,50,pr.radius*0.75,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#fffcce';ctx.beginPath();ctx.ellipse(10,0,12,pr.radius*0.45,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();return;
+    }
+    if(pr.swordWave){
+      const R=pr.radius*1.7,ang=Math.atan2(pr.vy,pr.vx);
+      ctx.save();ctx.translate(pr.x,pr.y);ctx.rotate(ang);
+      const halo=ctx.createRadialGradient(0,0,0,0,0,R*1.9);
+      halo.addColorStop(0,'rgba(180,238,255,.65)');halo.addColorStop(1,'rgba(140,205,255,0)');
+      ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,R*1.9,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(R*0.62,0);
+      ctx.arc(0,0,R,-1.25,1.25);
+      ctx.quadraticCurveTo(R*0.10,0,R*0.62,0);
+      const bg=ctx.createLinearGradient(-R,-R,R,R);
+      bg.addColorStop(0,'#ffffff');bg.addColorStop(.5,'#afe8ff');bg.addColorStop(1,'#6eafff');
+      ctx.fillStyle=bg;ctx.strokeStyle='#78aff0';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();
       ctx.restore();return;
     }
     if(pr.boomerang&&pr.fromPlayer){
