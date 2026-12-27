@@ -48,6 +48,40 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 .q2{border-color:#a855f7;background:linear-gradient(180deg,#fbf6ff,#efe3ff)}
 .q3{border-color:#f43f5e;background:linear-gradient(180deg,#fff7f8,#ffe6eb);box-shadow:0 0 14px rgba(244,63,94,.18)}
 .legend{font-size:11px;color:var(--sub);text-align:center;margin-top:12px}
+/* 开始界面：明亮二次元主视觉 */
+.menu-card{position:relative;overflow:hidden;padding:24px 26px;max-width:960px;
+  background:radial-gradient(circle at 10% 8%,rgba(255,216,155,.45),transparent 42%),
+             radial-gradient(circle at 90% 12%,rgba(182,152,255,.36),transparent 44%),
+             linear-gradient(160deg,#fffdfd,#f6f0ff 62%,#fff6f0);
+  border:1px solid #e3d7fa;box-shadow:0 22px 60px rgba(107,75,181,.22)}
+.menu-card:before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% -25%,rgba(255,255,255,.92),transparent 62%)}
+.menu-hero{text-align:center;margin-bottom:16px;position:relative}
+.menu-hero h2{font-size:30px;letter-spacing:2px;margin-bottom:8px;
+  background:linear-gradient(90deg,#6b4bb5,#e09132,#d9678b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.menu-badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;
+  background:linear-gradient(90deg,#ffe5b8,#ffd6e6);color:#8a4a5a;border:1px solid #f3c18a;vertical-align:middle}
+.menu-tag{display:inline-block;font-size:11px;color:#7c6aa8;background:rgba(255,255,255,.85);
+  border:1px solid #e3d7fa;border-radius:999px;padding:3px 10px;margin:2px 3px}
+.menu-main{background:rgba(255,255,255,.86);border:1px solid #e2d8f8;border-radius:14px;padding:14px 16px;position:relative}
+.menu-main .sec{margin-top:0}
+.menu-divider{height:1px;background:linear-gradient(90deg,transparent,#e2d8f8,transparent);margin:12px 0}
+#menuChars{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+.menu-setup{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.menu-setup .row{align-items:center;margin:0}
+.menu-setup label{font-size:11px;font-weight:700;color:#8a6ab8;white-space:nowrap;flex:0 0 auto}
+#menuChars .charbtn{text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid #d8cef2;
+  background:linear-gradient(180deg,#fff,#fbf8ff);display:flex;flex-direction:column;gap:3px}
+#menuChars .charbtn b{font-size:14px}
+#menuChars .charbtn span{font-size:10px;line-height:1.45}
+#menuChars .charbtn.on{border-color:#f0a13a;background:linear-gradient(180deg,#fff5e2,#ffe9f2);
+  box-shadow:0 0 14px rgba(240,161,58,.22)}
+.menu-detail{background:linear-gradient(180deg,#fffaf2,#f6f0ff);border:1px solid #eadcf8;
+  border-radius:11px;padding:10px 12px;margin-top:10px;font-size:12px;line-height:1.65}
+.menu-start{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.menu-start button.primary{font-size:17px;padding:13px;letter-spacing:2px;border-radius:12px;
+  box-shadow:0 8px 20px rgba(240,161,58,.28)}
+.menu-start button.primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(240,161,58,.36)}
 #touch{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
 #joy{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:2px solid rgba(107,75,181,.35);background:rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(240,161,58,.85);box-shadow:0 2px 10px rgba(240,161,58,.35)}
@@ -63,6 +97,10 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   #mobileBar button{padding:5px 9px;font-size:11px;background:rgba(255,255,255,.85)}
   .box{padding:14px}.cards{gap:8px}.card{width:min(31vw,200px);min-height:132px;padding:10px}
   .card b{font-size:13px}.card .v{font-size:11px}
+  .menu-card{padding:14px}.menu-hero h2{font-size:22px}
+  #menuChars{grid-template-columns:1fr 1fr}
+  #menuChars .charbtn{padding:7px 9px}#menuChars .charbtn b{font-size:12px}
+  .menu-detail{padding:8px 10px;font-size:11px;margin-top:8px}
 }
 @media(max-width:900px) and (orientation:landscape){
   #sidebar{display:none}#sidebar.open{display:flex;position:absolute;right:0;top:0;bottom:0;width:240px;max-height:100%;z-index:8}
@@ -70,6 +108,9 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   .box{padding:10px 14px;max-height:96%}.box h2{font-size:19px;margin-bottom:4px}.box .desc{margin-bottom:8px;font-size:11px}
   #menuChars .charbtn{flex:1 1 140px;min-width:0;padding:5px 6px;font-size:11px}
   #menuChars .charbtn b{font-size:11px}
+  .menu-hero{margin-bottom:8px}.menu-hero h2{font-size:19px;margin-bottom:4px}
+  .menu-card{padding:10px 14px}.menu-main{padding:8px 10px}
+  .menu-start button.primary{font-size:14px;padding:8px}
   .legend{font-size:10px;margin-top:8px}
   .card{width:min(30vw,200px);min-height:120px;padding:8px}
   #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
@@ -126,16 +167,37 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     </div></div>
 
     <div id="menuOverlay" class="overlay">
-      <div class="box">
-        <h2>✦ 星辉旅团 ✦ <span id="gameVersion" style="font-size:12px;font-weight:600;color:#8b6ad8;vertical-align:middle">v1.0.2</span></h2>
-        <div class="desc">走位自动打 · 四角色专属流派卡 · 十位首领随机登场 · 5/12/20 分钟三关挑战 · 五张地图含岩浆池等机制</div>
-        <div class="row" id="menuChars" style="flex-wrap:wrap"></div>
-        <div class="legend">
-          <span style="color:#64748b">● 普通(白)</span>　<span style="color:#3b9eff">● 精英(蓝)</span>　<span style="color:#a855f7">● 史诗(紫)</span>　<span style="color:#f43f5e">● 传说(红)</span><br>
-          品质越高出现概率越小，幸运提升高品质概率 · 7/14 级元素三选一 · 单法术 20 级契约<br>
-          手机可用虚拟摇杆游玩；无局外成长，死亡即删档；支持本地快照存档
+      <div class="box menu-card">
+        <div class="menu-hero">
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.3</span></h2>
+          <div>
+            <span class="menu-tag">实时走位自动打</span>
+            <span class="menu-tag">四角色双流派</span>
+            <span class="menu-tag">十位首领随机登场</span>
+            <span class="menu-tag">五张主题地图</span>
+          </div>
         </div>
-        <div style="text-align:center;margin-top:16px"><button id="menuStart" class="primary" style="min-width:220px">开始冒险</button></div>
+        <div class="menu-main">
+          <div class="sec">✦ 选择角色</div>
+          <div id="menuChars"></div>
+          <div class="menu-detail" id="menuDetail"></div>
+          <div class="menu-divider"></div>
+          <div class="sec">✦ 开局设置</div>
+          <div class="menu-setup">
+            <div class="row"><button id="menuAtkBtn" data-atk="Ranged">远程法术</button><button id="menuRandomChar">🎲 随机角色</button></div>
+            <div class="row"><label>地图</label><select id="menuThemeSel"></select></div>
+            <div class="row"><label>种子</label><input id="menuSeedInput" placeholder="留空随机"></div>
+            <div class="row"><label>主题</label><span class="sub" id="menuThemeDesc" style="margin:0"></span></div>
+          </div>
+          <div class="legend" style="text-align:left;margin-top:8px">
+            <span style="color:#64748b">● 普通(白)</span> <span style="color:#3b9eff">● 精英(蓝)</span>
+            <span style="color:#a855f7">● 史诗(紫)</span> <span style="color:#f43f5e">● 传说(红)</span>
+          </div>
+          <div class="menu-start">
+            <button id="menuStart" class="primary">✦ 开始冒险 ✦</button>
+            <div class="sub" style="text-align:center">WASD / 方向键移动 · 手机虚拟摇杆 · Esc 暂停</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -148,13 +210,11 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 
     <div id="elementOverlay" class="overlay hidden"><div class="box">
       <h2>✦ 元素融合 ✦</h2>
-      <div class="desc">每次只刷新 3 张，已选过的元素不会再出现；两种元素共存时触发反应，融合后反应伤害 +25%</div>
       <div class="cards" id="elementList"></div>
     </div></div>
 
     <div id="bossDecisionOverlay" class="overlay hidden"><div class="box">
       <h2 id="bossDecisionTitle">✦ 首领已击败 ✦</h2>
-      <div class="desc">进入下一关后角色与怪物保留上一关全部属性，怪物属性随关卡成长</div>
       <div class="cards" id="bossDecisionList"></div>
     </div></div>
 
@@ -171,7 +231,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.2';
+const VERSION='v1.0.3';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -2665,7 +2725,7 @@ class Game{
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle=lava?'#e64c30':'#38bdf8';ctx.lineWidth=1.5;
       roundRect(ctx,bx,badgeY,240,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle=lava?'#b93020':'#1e78be';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
-      ctx.fillText(lava?'⚠ 岩浆灼烧 · 每秒 -2% 最大生命':'❄ 寒冰地带 · 移动速度 -30%',bx+8,badgeY+13);
+      ctx.fillText(lava?'⚠ 岩浆灼烧':'❄ 寒冰减速',bx+8,badgeY+13);
       badgeY+=32;
     }
     // 关卡 / 有效时间 / 下个首领倒计时
@@ -2700,7 +2760,7 @@ class Game{
       else ratio=ok?1:0;
       bar(ctx,x+12,barY,w-24,8,clamp(ratio,0,1),title?'#fb923c':'#22c55e',title?'#facc15':'#4ade80');
       ctx.fillStyle='#6c6088';ctx.font='10px sans-serif';
-      ctx.fillText(title?'奖励：额外一次卡牌选择 · 遗物 / 卷轴':'奖励已结算',x+12,barY+20);
+      ctx.fillText(title?'奖励：额外卡牌':'奖励已结算',x+12,barY+20);
     }
     // 顶部中央首领血条
     if(this.hasBoss()){
@@ -2745,9 +2805,12 @@ const G=new Game();
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 let selChar='Reginald',selAtk='Ranged',selTheme='Open';
-const themeSel=$('themeSel');
-for(const t of THEMES){const o=document.createElement('option');o.value=t.id;o.textContent=t.name;themeSel.appendChild(o);}
+const themeSel=$('themeSel'),menuThemeSel=$('menuThemeSel');
+for(const t of THEMES){
+  for(const sel of [themeSel,menuThemeSel]){const o=document.createElement('option');o.value=t.id;o.textContent=t.name;sel.appendChild(o);}
+}
 themeSel.onchange=()=>{selTheme=themeSel.value;refreshMenuDesc();};
+menuThemeSel.onchange=()=>{selTheme=menuThemeSel.value;refreshMenuDesc();};
 let keys=new Set(),joy={x:0,y:0},touchStart=null;
 let lastT=performance.now();
 
@@ -2763,10 +2826,14 @@ function charButtons(container,onPick){
 function refreshMenuDesc(){
   const ch=CHARACTERS.find(c=>c.id===selChar);
   $('charDesc').innerHTML='<b style="color:'+ch.color+'">'+ch.talent+'</b><br>'+ch.sig;
-  $('atkBtn').textContent=selAtk==='Melee'?'近战武器':'远程法术';
-  $('atkBtn').classList.toggle('on',selAtk==='Melee');
-  themeSel.value=selTheme;
-  $('themeDesc').textContent=(THEMES.find(t=>t.id===selTheme)||THEMES[0]).desc;
+  $('menuDetail').innerHTML='<b style="color:'+ch.color+'">'+ch.name+'</b> · '+ch.talent+
+    '<br>'+ch.sig+'<br><span style="color:#8a6ab8">'+ch.desc+'</span>';
+  const atkTxt=selAtk==='Melee'?'近战武器':'远程法术';
+  $('atkBtn').textContent=atkTxt;$('atkBtn').classList.toggle('on',selAtk==='Melee');
+  $('menuAtkBtn').textContent=atkTxt;$('menuAtkBtn').classList.toggle('on',selAtk==='Melee');
+  themeSel.value=selTheme;$('menuThemeSel').value=selTheme;
+  const tDesc=(THEMES.find(t=>t.id===selTheme)||THEMES[0]).desc;
+  $('themeDesc').textContent=tDesc;$('menuThemeDesc').textContent=tDesc;
   charButtons($('chars'),refreshMenuDesc);charButtons($('menuChars'),refreshMenuDesc);
 }
 function showOverlay(id){
@@ -2781,7 +2848,8 @@ function setPaused(v){
   else if(!G.paused&&!$('pauseOverlay').classList.contains('hidden'))G.onUi();
 }
 function startGame(){
-  const raw=$('seedInput').value.trim();
+  const fromMenu=!$('menuOverlay').classList.contains('hidden');
+  const raw=(fromMenu?$('menuSeedInput').value:$('seedInput').value).trim();
   let seed=raw?(Number(raw)>>>0)||hashText(raw):(Math.random()*0xffffffff)>>>0;
   G.start(selChar,selTheme,seed,selAtk);G.paused=false;setPaused(false);hideOverlays();
 }
@@ -2806,7 +2874,7 @@ function refreshUi(){
   const ch=CHARACTERS.find(c=>c.id===p.character);
   let s='<b>'+ch.name+'</b> · '+(p.attackType==='Melee'?'近战':'远程')+'<br>';
   s+='常规伤害 '+Math.round(g.normalDamage())+' ｜ 实战单次 '+Math.round(g.outgoingDamage())+'<br>';
-  s+='第 '+g.stage+' 关 · 第 '+g.floor+' 层 第 '+g.roomInFloor+' 房 ｜ '+THEMES.find(t=>t.id===g.theme).name+' ｜ 击杀 '+g.kills+' ｜ '+Math.floor(g.elapsed)+'s<br>';
+  s+='第 '+g.stage+' 关 · '+THEMES.find(t=>t.id===g.theme).name+' ｜ 击杀 '+g.kills+' ｜ '+Math.floor(g.elapsed)+'s<br>';
   s+='<span style="color:#e09132">✦ 属性面板</span><br>';
   for(const st of STATS)s+=st.name+' '+formatStat(st.id,p[statProp(st.id)])+'　';
   s+='<br>元素：'+(p.elements.length?p.elements.join(' / '):'未融合')+' · 单法术 '+p.spellLevel+(p.contractUnlocked?' [契约]':'');
@@ -2816,15 +2884,15 @@ function refreshUi(){
   if(g.phase==='LevelUp'){
     showOverlay('cardOverlay');
     $('cardTitle').textContent=g.upgradeBonus?'✦ 任务奖励 · 额外卡牌选择 ✦':'✦ 等级 '+p.level+' · 三选一 ✦';
-    $('cardSub').textContent='含 1 张角色专属流派卡（选一后另一流派不再刷新）+ 2 张基础属性卡；间隔缩短卡直接减少攻击间隔';
-    $('cardFoot').textContent='幸运 '+p.luck.toFixed(0)+'（高品质概率加成 +'+(p.luck*CFG.upgrade.luckBonus).toFixed(1)+'%） · 暴击伤害按百分比累加';
+    $('cardSub').textContent='角色专属流派卡 + 基础属性卡';
+    $('cardFoot').textContent='幸运 '+p.luck.toFixed(0);
     $('cardList').innerHTML='';
     g.cardChoices.forEach((d,i)=>{
       const b=document.createElement('button');b.className='card q'+d.quality;
       const val=d.special?d.desc:d.id==='cooldownReduction'?'攻击间隔缩短 +'+d.pct.toFixed(0)+'%  当前 '+formatStat(d.id,p[statProp(d.id)]):
         d.flat?'+'+d.flat:d.id==='lifesteal'?'+'+d.pct.toFixed(1)+'%':
         d.id==='xpGain'?'+'+d.pct.toFixed(0)+'%':'+'+d.pct.toFixed(0)+'% '+d.stat;
-      const cur=d.special?'角色专属流派 · 选定后另一分支不再刷新':'当前：'+formatStat(d.id,p[statProp(d.id)]);
+      const cur=d.special?'角色专属流派':'当前：'+formatStat(d.id,p[statProp(d.id)]);
       b.innerHTML='<span class="q">['+(i+1)+'] '+QUALITY[d.quality]+' · '+d.stat+'</span>'+
         '<b style="color:'+QCOLORS[d.quality]+'">'+d.name+'</b><span class="v">'+val+'</span>'+
         '<span class="cur">'+cur+'</span>';
@@ -2834,7 +2902,7 @@ function refreshUi(){
     showOverlay('elementOverlay');$('elementList').innerHTML='';
     (g.elementChoices||[]).forEach((e,i)=>{const b=document.createElement('button');b.className='card q2';
       b.innerHTML='<span class="q">['+(i+1)+'] 元素融合 · 三选一</span><b style="color:'+e.color+'">'+e.name+'元素</b>'+
-        '<span class="v">'+e.desc+'</span><span class="cur">已选元素不会再次出现 · 双元素反应 +25%</span>';
+        '<span class="v">'+e.desc+'</span>';
       b.onclick=()=>g.chooseElement(i);$('elementList').appendChild(b);});
   }else if(g.phase==='BossDecision'){
     showOverlay('bossDecisionOverlay');
@@ -2851,7 +2919,7 @@ function refreshUi(){
       b.onclick=o.fn;$('bossDecisionList').appendChild(b);});
   }else if(g.phase==='GameOver'){
     g.clearSave();showOverlay('resultOverlay');
-    $('resultCause').textContent=g.deathCause+' · 本局快照已删除（无局外成长）';
+    $('resultCause').textContent=g.deathCause;
     const st=g.stats;
     $('resultText').textContent='第 '+g.stage+' 关 ｜ 击败时间轴首领 '+g.timelineBosses+' / '+CFG.timeline.stageCount+
       ' ｜ 有效游戏时间 '+Math.floor(g.activeTime)+' 秒\n等级 '+p.level+' ｜ 击杀 '+g.kills+' ｜ 总伤害 '+Math.round(g.damageDealt)+
@@ -2891,6 +2959,8 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 $('atkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
+$('menuAtkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
+$('menuRandomChar').onclick=()=>{const ch=CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];selChar=ch.id;selAtk=ch.atk;refreshMenuDesc();};
 $('mPause').onclick=()=>setPaused(!G.paused);
 $('mEnd').onclick=()=>{setPaused(false);G.endRun();};
 $('pResume').onclick=()=>setPaused(false);
