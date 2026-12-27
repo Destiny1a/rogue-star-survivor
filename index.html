@@ -86,11 +86,8 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 #knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(240,161,58,.85);box-shadow:0 2px 10px rgba(240,161,58,.35)}
 #touchbtns{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
 #touchbtns button{width:66px;height:66px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.88);border:2px solid #c9bceb;touch-action:none}
-#mobileBar{display:none}
-#rotateTip{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  background:rgba(246,242,255,.97);z-index:12;padding:14px}
-#rotateTip.show{display:flex}
-#rotateTip h2{margin:8px 0 6px}
+#mobileBar{display:flex;gap:6px;position:absolute;top:calc(8px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;pointer-events:auto}
+#mobileBar button{min-height:34px;padding:6px 10px;font-size:11px;font-weight:700;background:rgba(255,253,255,.94);border:1px solid #c9bceb;touch-action:none}
 @media(max-width:900px){
   #app{flex-direction:column}
   #stage{flex:1;height:auto;min-height:0}
@@ -122,6 +119,10 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   #knob{left:28px;top:28px;width:40px;height:40px}
   #touchbtns{bottom:calc(12px + env(safe-area-inset-bottom))}
   #touchbtns button{width:56px;height:56px}
+  .menu-divider{margin:5px 0}
+  .menu-detail{margin-top:4px}
+  .legend{display:none}
+  .overlay{padding:6px}
 }
 </style>
 </head>
@@ -133,14 +134,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
       <div id="joy"><div id="knob"></div></div>
       <div id="touchbtns"><button id="tAtk">攻击</button><button id="tDodge">闪避</button></div>
     </div>
-    <div id="mobileBar"><button id="mPause">暂停</button><button id="mEnd">退出本局</button></div>
-
-    <div id="rotateTip"><div class="box" style="max-width:320px;text-align:center">
-      <div style="font-size:42px">📱↻</div>
-      <h2>✦ 请横屏游玩 ✦</h2>
-      <div class="sub">旋转设备至横屏可获得完整摇杆与战斗视野</div>
-      <button id="rotateDismiss" style="margin-top:14px">仍以竖屏继续</button>
-    </div></div>
+    <div id="mobileBar"><button id="mPause">暂停 (Esc)</button><button id="mEnd">退出本局</button></div>
 
     <div id="pauseOverlay" class="overlay hidden"><div class="box" style="max-width:420px">
       <h2>✦ 已暂停 ✦</h2>
@@ -155,7 +149,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.8</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.10</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -219,7 +213,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.8';
+const VERSION='v1.0.10';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -656,7 +650,7 @@ class Game{
     if(!this.bossDecision)return;
     this.bossDecision=false;this.endRun();
   }
-  endRun(){this.phase='GameOver';this.deathCause='主动结束本局';this.onUi();}
+  endRun(){this.paused=false;this.phase='GameOver';this.deathCause='主动结束本局';this.onUi();}
   xpForEnemy(e){const base=e.kind==='Child'?CFG.player.xpChild:e.kind==='Charger'||e.kind==='Crab'?CFG.player.xpCharger:
     e.kind==='Splitter'?CFG.player.xpSplitter:CFG.player.xpRanged;
     const scale=1+0.12*(this.elapsed/60)+0.25*Math.max(0,this.stage-1);
@@ -2852,7 +2846,7 @@ class Game{
     let taskBottom=badgeY+4;
     if(title||prog){
       const w=mobile?Math.min(312,vw-28):312,h=96,
-        x=mobile?14:vw-w-14,y=mobile?badgeY+4:12;
+        x=mobile?14:vw-w-14,y=mobile?badgeY+4:54;
       const ok=false;
       const col=title?'#d97706':ok?'#16a34a':'#e11d48';
       ctx.fillStyle='rgba(255,253,255,.94)';ctx.strokeStyle=col;ctx.lineWidth=1.5;
@@ -2879,7 +2873,7 @@ class Game{
       const b=this.boss;
       const bbw=mobile?vw-28:Math.min(430,Math.max(220,(vw-326-10)-(14+362+10)));
       const bbx=mobile?14:((14+362+10)+(vw-326-10)-bbw)/2;
-      const bby=mobile?taskBottom:12;
+      const bby=mobile?taskBottom:54;
       ctx.fillStyle='rgba(255,250,252,.94)';ctx.strokeStyle='rgba(240,92,120,.8)';ctx.lineWidth=1.5;
       roundRect(ctx,bbx,bby,bbw,62,12);ctx.fill();ctx.stroke();
       ctx.fillStyle=b.color||'#922e42';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
@@ -2953,15 +2947,15 @@ function refreshMenuDesc(){
   charButtons($('menuChars'),refreshMenuDesc);
 }
 function showOverlay(id){
-  for(const o of ['menuOverlay','cardOverlay','elementOverlay','bossDecisionOverlay','resultOverlay','pauseOverlay'])
-    $(o).classList.toggle('hidden',o!==id);
+  for(const o of ['menuOverlay','cardOverlay','elementOverlay','bossDecisionOverlay','resultOverlay','pauseOverlay']){
+    const el=$(o);if(el)el.classList.toggle('hidden',o!==id);
+  }
 }
 function hideOverlays(){showOverlay('');}
 function setPaused(v){
-  G.paused=!!v;
-  $('mPause').textContent=G.paused?'继续':'暂停';
-  if(G.paused&&G.phase==='Playing')showOverlay('pauseOverlay');
-  else $('pauseOverlay').classList.add('hidden');
+  G.paused=!!v&&G.phase==='Playing';
+  const mp=$('mPause');if(mp)mp.textContent=G.paused?'继续 (Esc)':'暂停 (Esc)';
+  const po=$('pauseOverlay');if(po)po.classList.toggle('hidden',!G.paused);
 }
 let lastSeed=0;
 function startGame(reuseSeed){
@@ -3084,10 +3078,12 @@ function moveKnob(cx,cy){if(!joyEl||!knob)return;
   const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
   const d=Math.hypot(dx,dy)||1,k=Math.min(1,d/38);joy.x=dx/d*k;joy.y=dy/d*k;
   knob.style.transform='translate('+(joy.x*34)+'px,'+(joy.y*34)+'px)';}
-joyEl.addEventListener('pointerdown',e=>{touchStart=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveKnob(e.clientX,e.clientY);});
-joyEl.addEventListener('pointermove',e=>{if(e.pointerId===touchStart)moveKnob(e.clientX,e.clientY);});
-const endJoy=e=>{if(e.pointerId===touchStart){touchStart=null;joy.x=0;joy.y=0;knob.style.transform='translate(0,0)';}};
-joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+if(joyEl&&knob){
+  joyEl.addEventListener('pointerdown',e=>{touchStart=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveKnob(e.clientX,e.clientY);});
+  joyEl.addEventListener('pointermove',e=>{if(e.pointerId===touchStart)moveKnob(e.clientX,e.clientY);});
+  const endJoy=e=>{if(e.pointerId===touchStart){touchStart=null;joy.x=0;joy.y=0;knob.style.transform='translate(0,0)';}};
+  joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+}
 
 function resize(){
   const stage=$('stage');if(!stage)return;
@@ -3096,18 +3092,9 @@ function resize(){
   cv.width=Math.max(320,Math.floor(r.width*dpr));cv.height=Math.max(240,Math.floor(r.height*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-let rotateDismissed=false;
-function checkOrientation(){
-  const touchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-  const mobile=matchMedia('(max-width:900px)').matches;
-  const portrait=matchMedia('(orientation:portrait)').matches;
-  $('rotateTip').classList.toggle('show',touchDevice&&mobile&&portrait&&!rotateDismissed);
-}
-$('rotateDismiss').onclick=()=>{rotateDismissed=true;checkOrientation();};
-window.addEventListener('resize',()=>{resize();checkOrientation();});
-window.addEventListener('orientationchange',()=>setTimeout(()=>{resize();checkOrientation();},120));
-if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{resize();checkOrientation();});
-checkOrientation();
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,120));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 refreshMenuDesc();resize();showOverlay('menuOverlay');
 if(G.load()){hideOverlays();G.onUi();}
 function loop(now){
