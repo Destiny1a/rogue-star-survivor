@@ -186,7 +186,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.17</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.18</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -250,7 +250,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.17';
+const VERSION='v1.0.18';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -325,13 +325,14 @@ const CFG={
     ludwigArcDeg:100,ludwigOrbitRadius:88,ludwigOrbitHitRadius:24,ludwigWaveSpeed:520,ludwigWaveRange:520,
     sunDamageBonus:0.10,sunPillarWidth:22,sunPillarPierce:4,sunRange:210,
     moonDamageBonus:0.10,moonDamageReduce:0.20,moonBoomerangPierce:2,moonBoomerangRange:320},
+  moon:{bounceDecay:0.20,bounceMax:3,bounceRange:260,splitCount:2,splitDamageMul:0.50},
   endless:{startFloor:5,roomsPerCycle:3,difficultyPerCycle:0.18,bossHpPerCycle:0.25,spawnRatePerCycle:0.10,spawnRateCap:8.0,portalRadius:46}
 };
 const CHARACTERS=[
   {id:'Reginald',name:'雷金纳德·星体法师',short:'星体法师',color:'#7fa8ff',talent:'+幸运 / 药水磁铁概率',sig:'天降星体（单体砸落，无爆炸）',atk:'Ranged',desc:'流派：星陨连降 / 星爆余波'},
   {id:'Ludwig',name:'路德维希·大宝剑',short:'大宝剑',color:'#ff9e7a',talent:'+护甲 / -移速',sig:'奥术阔剑（小范围弧形劈砍，抖剑增伤）',atk:'Melee',desc:'流派：环绕剑（可选剑刃大小） / 剑气斩'},
   {id:'SunMage',name:'太阳法师',short:'太阳法师',color:'#ffbe55',talent:'+太阳伤害',sig:'火柱（自动锁定最近怪物，喷射火柱）',atk:'Ranged',desc:'流派：烈焰巨柱 / 多重火柱'},
-  {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：双月回旋 / 新月贯穿'}
+  {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：月影弹射 / 碎月分裂'}
 ];
 const THEMES=[
   {id:'Open',name:'开阔地牢',desc:'星辉赐福阵：10 秒伤害 +25% / 移速 +15%'},
@@ -347,8 +348,8 @@ const SPECIALS=[
   {id:'LudwigSwordWave',branch:1,char:'Ludwig',names:['剑气斩','破空剑气','千剑破空','无上剑域'],effect:(f,p)=>'剑气流派：放弃基础劈砍，蓄力向最近敌人发射穿透剑气 +'+f},
   {id:'SunPillarWidth',branch:2,char:'SunMage',names:['烈焰巨柱','熔日光柱','炎狱天柱','焚天烈阳'],effect:(f,p)=>'火柱流派：火柱宽度与伤害 +'+Math.round(p)+'%'},
   {id:'SunPillarCount',branch:2,char:'SunMage',names:['多重火柱','烈日连喷','九阳齐射','万阳焚世'],effect:(f,p)=>'多重火柱流派：同时喷射火柱数量 +'+f},
-  {id:'MoonBoomerangCount',branch:3,char:'MoonMage',names:['双月回旋','三弦月刃','月影连环','满月乱舞'],effect:(f,p)=>'新月月牙数量 +'+f},
-  {id:'MoonBoomerangPierce',branch:3,char:'MoonMage',names:['新月贯穿','银月破空','月华穿云','永夜月蚀'],effect:(f,p)=>'月牙穿透 +'+f+' / 射程 +60 / 月伤 +'+Math.round(p)+'%'},
+  {id:'MoonBounce',branch:3,char:'MoonMage',names:['月影弹射','月影连闪','月华跃迁','永夜弹幕'],effect:()=>'月影弹射：命中后弹射至附近目标，每次伤害递减 20%，最多 3 次'},
+  {id:'MoonSplit',branch:3,char:'MoonMage',names:['碎月分裂','碎月流光','千月纷飞','满月崩解'],effect:()=>'碎月分裂：命中后分裂 2 枚小月牙（伤害 50%），保留穿透与返回'},
   {id:'LudwigBladeSize',branch:-1,char:'Ludwig',names:['剑刃磨砺','阔刃锻造','巨剑成型','开天巨刃'],effect:(f,p)=>'环绕剑刃大小 +'+Math.round(p)+'%（攻击范围提升）'}
 ];
 const specialsForChar=id=>SPECIALS.filter(s=>s.char===id);
@@ -464,6 +465,7 @@ class Game{
       sunPillarWidth:CFG.char.sunPillarWidth,sunPillarPierce:CFG.char.sunPillarPierce,sunPillarCount:1,
       sunPillarRange:CFG.char.sunRange,boomerangCount:1,boomerangPierce:CFG.char.moonBoomerangPierce,
       splitCount:0,splitDamageMul:0,boomerangRange:0,
+      moonBounceMax:0,moonSplitCount:0,
       level:1,xp:0,xpNeeded:xpForLevel(1),spellLevel:1,contractUnlocked:false,
       elements:[],character:ch.id,attackType:atkType,specialCards:[],exclusiveBranch:{},
       relics:[],cardHistory:[],itemLog:[],buff:null,elementChoicesPicked:0,
@@ -951,7 +953,8 @@ class Game{
         this.addProj({x:p.x,y:p.y,vx:Math.cos(a)*p.projectileSpeed*0.9,vy:Math.sin(a)*p.projectileSpeed*0.9,
           damage:dmg*0.85,radius:p.projectileRadius+4,life:3,boomerang:true,
           maxTravel:p.boomerangRange+(p.attackRange-c.attackRangeRanged)*0.5,
-          pierce:p.boomerangPierce,element:elem});
+          pierce:p.boomerangPierce,element:elem,
+          bounceLeft:p.moonBounceMax,split:p.moonSplitCount,splitMul:CFG.moon.splitDamageMul});
       }
     }
   }
@@ -1281,6 +1284,14 @@ class Game{
         if(e.hp<=0||p.hitIds.includes(e.id))continue;
         if(dist(p,e)<e.radius+p.radius){
           p.hitIds.push(e.id);this.damageEnemy(e,p.damage,p.element,false);
+          if(p.bounceLeft>0){
+            let next=null,best=CFG.moon.bounceRange;
+            for(const o of this.enemies){if(o.hp<=0||p.hitIds.includes(o.id))continue;const d=dist(o,p);if(d<best){best=d;next=o;}}
+            if(next){const dir=norm({x:next.x-p.x,y:next.y-p.y}),sp=Math.hypot(p.vx,p.vy)||1;
+              this.addProj(Object.assign({},p,{x:p.x,y:p.y,vx:dir.x*sp,vy:dir.y*sp,
+                damage:p.damage*(1-CFG.moon.bounceDecay),bounceLeft:p.bounceLeft-1,
+                life:1.2,split:0,hitIds:p.hitIds.slice()}));}
+          }
           if(p.split>0){for(let k=0;k<p.split;++k){const a=this.rng.range(0,Math.PI*2);
             this.addProj({x:e.x,y:e.y,vx:Math.cos(a)*p.projectileSpeed*0.7,vy:Math.sin(a)*p.projectileSpeed*0.7,
               damage:p.damage*p.splitMul,radius:5,life:0.7,element:p.element});}p.split=0;}
@@ -1356,8 +1367,8 @@ class Game{
       let pct=0,flat=0;
       if(sp.id==='ReginaldStarCount')flat=qi>=2?2:1;
       else if(sp.id==='LudwigOrbitSwords'||sp.id==='LudwigSwordWave')flat=qi+1;
-      else if(sp.id==='SunPillarCount'||sp.id==='MoonBoomerangCount')flat=1;
-      else if(sp.id==='MoonBoomerangPierce'){flat=qi>=2?2:1;pct=this.rng.range(10+qi*4,15+qi*4);}
+      else if(sp.id==='SunPillarCount'||sp.id==='MoonSplit')flat=1;
+      else if(sp.id==='MoonBounce')flat=CFG.moon.bounceMax;
       else if(sp.id==='LudwigBladeSize')pct=this.rng.range(18+qi*6,24+qi*6);
       else if(sp.id==='ReginaldBlastRadius')pct=this.rng.range(10+qi*3,14+qi*3);
       else pct=this.rng.range(20+qi*6,26+qi*6);
@@ -1386,8 +1397,8 @@ class Game{
         case 'LudwigBladeSize':p.orbitBladeSize*=factor;break;
         case 'SunPillarWidth':p.sunPillarWidth*=factor;p.solarDamage+=d.pct/100;break;
         case 'SunPillarCount':p.sunPillarCount=Math.min(5,p.sunPillarCount+d.flat);break;
-        case 'MoonBoomerangCount':p.boomerangCount=Math.min(6,p.boomerangCount+d.flat);break;
-        case 'MoonBoomerangPierce':p.boomerangPierce+=d.flat;p.boomerangRange+=60;p.lunarDamage+=d.pct/100;break;
+        case 'MoonBounce':p.moonBounceMax=CFG.moon.bounceMax;break;
+        case 'MoonSplit':p.moonSplitCount=CFG.moon.splitCount;break;
       }
       p.cardHistory.unshift(d.name+'('+(d.untiered?'特殊':QUALITY[d.quality])+')');
     }else{
