@@ -186,7 +186,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.19</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.20</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -250,7 +250,9 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.19';
+const VERSION='v1.0.20';
+// CE-T1 / SOL-01 / ARC-01：SRS 基线指纹（与桌面端 CFG::srsBaselineFingerprint 保持一致）
+const SRS_BASELINE_FINGERPRINT='SRS-v1.0.17-SOL-01-3600x2400-6skills';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -262,11 +264,11 @@ const CFG={
   player:{baseHp:100,moveSpeed:180,autoAttackInterval:0.45,baseDamage:100,skillDamage:50,
     damageSkillMul:0.75,damageBaseMul:50,damageToEnemyScale:0.016,critChance:0.08,critDamageMul:1.5,
     luck:0,regen:0,lifestealCap:0.15,healPerSecCapRatio:0.02,xpMultiplierCap:5.0,attackRangeMelee:100,attackRangeRanged:340,
-    projectileSpeed:460,projectileRadius:7,xpBase:100,xpLinear:14,xpQuad:4,pickupRadius:80,
+    projectileSpeed:460,projectileRadius:7,xpBase:100,xpLinear:0,xpQuad:0,pickupRadius:80,
     invuln:0.5,dodgeDistance:110,dodgeCooldown:3,dodgeInvuln:0.3,levelHeal:8,radius:16,meleeArcDeg:130,barrageSpreadDeg:14,
     minAttackInterval:0.08,xpChild:4,xpRanged:8,xpCharger:12,xpSplitter:16,xpEliteMul:2.5,sunRange:210,sunPulseRadius:190,
     critCap:1,cdrCap:0.75,speedCap:420,rangeCap:900},
-  arena:{openW:7200,openH:4800,narrowW:6000,narrowH:4000,specialW:6800,specialH:4600,tile:40,wall:40,
+  arena:{openW:3600,openH:2400,narrowW:3000,narrowH:2000,specialW:3400,specialH:2300,tile:40,wall:40,
     obstaclesOpen:44,obstaclesNarrow:68,obstaclesSpecial:40,roomsPerFloor:3,minEventsPerFloor:1,
     lavaPoolCount:18,lavaMinR:85,lavaMaxR:150,lavaDpsRatio:0.02,
     iceZoneCount:16,iceMinR:110,iceMaxR:180,iceSlowFactor:0.30,
@@ -280,18 +282,28 @@ const CFG={
     surgeIntervalMin:45,surgeIntervalMax:90,screenCap:250,minDist:320,weightRanged:0.8,weightSlime:2.6,
     weightCharger:5,weightSplitter:4,eliteChance:0.03,unlockCharger:20,unlockSplitter:60,
     weightCrab:1.8,weightBee:1.4,weightGhost:1.6,unlockCrab:25,unlockBee:40,unlockGhost:55},
-  enemy:{rangedHp:300,rangedSpeed:90,rangedDamage:6,rangedInterval:2.0,chargerHp:390,chargerSpeed:110,
-    chargerDamage:10,splitterHp:480,splitterSpeed:80,splitterDamage:8,childHp:150,childSpeed:95,
-    slimeHp:300,slimeSpeed:95,slimeDamage:6,
+  enemy:{rangedHp:500,rangedSpeed:90,rangedDamage:6,rangedInterval:2.0,chargerHp:650,chargerSpeed:110,
+    chargerDamage:10,splitterHp:800,splitterSpeed:80,splitterDamage:8,childHp:250,childSpeed:95,
+    slimeHp:500,slimeSpeed:95,slimeDamage:6,
     crabHp:370,crabSpeed:82,crabDamage:8,beeHp:250,beeSpeed:128,beeDamage:7,beeInterval:2.4,
     beeRange:380,beeProjSpeed:240,ghostHp:290,ghostSpeed:98,ghostDamage:9,ghostInterval:3.0,
     ghostRange:360,ghostProjSpeed:205,
-    hpGrowth:0.012,dmgGrowth:0.004,spdGrowth:0.0015,growthCap:3.0,endlessGrowthCap:0,radius:15,eliteHpMul:2.5,eliteDmgMul:1.5,
+    radius:15,eliteHpMul:2.5,eliteDmgMul:1.5,
+    defenseBase:0,defensePerSec:0.05,dodgeBase:0,dodgePerSec:0.015,
     rangedRange:430,rangedKeepDistance:230},
+  // CE-T3 / CHG-05 / CORE-03：固定 60s 周期统计击杀，以 FR-23b 为窗口
+  growth:{hpPerSec:0.012,damagePerSec:0.004,speedPerSec:0.0025,secondsPerPeriod:60,
+    killsThreshold:45,killsPerStep:10,rateStep:0.10,rateMulCap:1.5,
+    hpCap:5,damageCap:2,speedCap:2,endlessCap:0},
+  // CE-T4 / CHG-06 / CORE-04：14 属性与防御/闪避上限及卡组区间
+  stats:{playerDefenseCap:100,playerDodgeCap:50,monsterDefenseCap:100,monsterDodgeCap:30,
+    defenseMitigationDivisor:100,defenseCard:[[1,3],[3,5],[5,8],[8,10]],dodgeCardPct:[[1,2],[3,5],[6,8],[9,10]]},
   upgrade:{pctMin:10,pctMax:50,commonMax:20,eliteMax:30,epicMax:40,qualityCommon:68,qualityElite:88,
     qualityEpic:97,luckBonus:0.35,lifestealWeight:0.3,lifestealWeightUnit:0.1,lifestealMinLevel:5,lifestealPctMin:1,lifestealPctMax:3,
     specialChance:0.55,specialChanceAfter:0.35,
-    xpGainMin:1,xpGainMax:20,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
+    baseCardPctByQuality:[10,15,20,25],damageCardPctByQuality:[8,12,16,20],
+    branchWeight:1.5,defenseWeight:1.3,dodgeWeight:1.3,baseWeight:1.0,specialStatWeight:0.8,luckWeight:0,
+    xpGainMin:1,xpGainMax:10,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
   element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25,
     lightningChainDamageRatio:0.5,lightningChainRange:240,lightningChainTargets:3,lightningChainCd:0.25},
   event:{timedClearKills:8,surviveSeconds:20,maxDamageTaken:40,eventSpawnRate:1.0,
@@ -302,7 +314,7 @@ const CFG={
     mushroomMaxPlayerDist:560,mushroomPickupRadius:30,noDamageSeconds:30,
     swarmLead:60,swarmBase:14,swarmPerMinute:4,swarmInterval:1.8},
   boss:{hpScale:0.08,baseHp:45000,baseShield:18000,baseSpeed:72,baseDamage:34,baseRadius:34,
-    attackInterval:2.2,attackRepeatCooldown:8,novaTelegraph:1.1,novaRadius:185,novaDamageMul:1.2,
+    attackInterval:2.2,skillDamageBonus:0.20,attackRepeatCooldown:8,novaTelegraph:1.1,novaRadius:185,novaDamageMul:1.2,
     beamTelegraph:0.9,beamLength:900,beamWidth:34,beamDamageMul:1.0,
     spiralCount:10,fanCount:5,ringCount:14,homingCount:2,projectileSpeed:210,
     reinforceIntervalMin:15,reinforceIntervalMax:20,reinforceCount:2,
@@ -310,7 +322,7 @@ const CFG={
     shieldBreakWindow:5,shieldBreakVuln:1.5,shieldRespawn:20,shieldReduction:0.8,
     drReduction:0.5,drShockReduction:0.2,drShockDuration:5,
     enrageReinforceMul:0.5,mechanicDamage:18,explosionRadius:110},
-  timeline:{boss1:300,boss2:720,boss3:1200,bossTotal:10,attacksPerBoss:8,stageCount:3,
+  timeline:{boss1:300,boss2:720,boss3:1200,endlessBossSeconds:480,bossTotal:10,attacksPerBoss:6,attackPatterns:8,stageCount:3,
     stage2HpMul:1.35,stage2DamageMul:1.25,stage2SpeedMul:1.10,stage2SpawnMul:1.25,
     stage3HpMul:1.80,stage3DamageMul:1.55,stage3SpeedMul:1.20,stage3SpawnMul:1.55,
     endlessPerCycle:0.30},
@@ -325,14 +337,21 @@ const CFG={
     ludwigArcDeg:100,ludwigOrbitRadius:88,ludwigOrbitHitRadius:24,ludwigWaveSpeed:520,ludwigWaveRange:520,
     sunDamageBonus:0.10,sunPillarWidth:22,sunPillarPierce:4,sunRange:210,
     moonDamageBonus:0.10,moonDamageReduce:0.20,moonBoomerangPierce:2,moonBoomerangRange:320},
-  moon:{bounceDecay:0.20,bounceMax:3,bounceRange:260,splitCount:2,splitDamageMul:0.50},
-  endless:{startFloor:5,roomsPerCycle:3,difficultyPerCycle:0.18,bossHpPerCycle:0.25,spawnRatePerCycle:0.10,spawnRateCap:8.0,portalRadius:46}
+  // CE-T6 / BAL-C02 / SOL-13：月亮法师「月蚀烙印 / 满月回声」
+  moon:{eclipseSpeedMul:0.80,eclipseDamageMul:0.85,eclipseDuration:3.0,
+    eclipseBurstRadius:120,eclipseBurstDamageMul:0.50,
+    echoReturnDamageStep:0.10,echoRangeStep:0.05,echoMaxStacks:5},
+  // CE-T6 / BAL-C09-R / SOL-13：剑士「剑刃风暴 / 环绕剑阵」
+  sword:{stormWidthStep:0.10,stormSpeedMul:0.85,stormDamageStep:0.10,
+    orbitInitialCount:4,orbitInitialScale:1.25,orbitCountPerLevel:1,orbitSizePerLevel:0.05},
+  endless:{startFloor:5,roomsPerCycle:3,difficultyPerCycle:0.15,bossHpPerCycle:0.15,spawnRatePerCycle:0.10,spawnRateCap:8.0,portalRadius:46},
+  save:{schemaVersion:1,historyKey:'rogueqt.boss_history.v1'}
 };
 const CHARACTERS=[
   {id:'Reginald',name:'雷金纳德·星体法师',short:'星体法师',color:'#7fa8ff',talent:'+幸运 / 药水磁铁概率',sig:'天降星体（单体砸落，无爆炸）',atk:'Ranged',desc:'流派：星陨连降 / 星爆余波'},
-  {id:'Ludwig',name:'路德维希·大宝剑',short:'大宝剑',color:'#ff9e7a',talent:'+护甲 / -移速',sig:'奥术阔剑（小范围弧形劈砍，抖剑增伤）',atk:'Melee',desc:'流派：环绕剑（可选剑刃大小） / 剑气斩'},
+  {id:'Ludwig',name:'路德维希·大宝剑',short:'大宝剑',color:'#ff9e7a',talent:'+护甲 / -移速',sig:'奥术阔剑（小范围弧形劈砍）',atk:'Melee',desc:'流派：剑刃风暴 / 环绕剑阵'},
   {id:'SunMage',name:'太阳法师',short:'太阳法师',color:'#ffbe55',talent:'+太阳伤害',sig:'火柱（自动锁定最近怪物，喷射火柱）',atk:'Ranged',desc:'流派：烈焰巨柱 / 多重火柱'},
-  {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：月影弹射 / 碎月分裂'}
+  {id:'MoonMage',name:'月亮法师',short:'月亮法师',color:'#c9b8ff',talent:'+月伤 / 减伤',sig:'新月月牙（穿透 + 返回 + 月华）',atk:'Ranged',desc:'流派：月蚀烙印 / 满月回声'}
 ];
 const THEMES=[
   {id:'Open',name:'开阔地牢',desc:'星辉赐福阵：10 秒伤害 +25% / 移速 +15%'},
@@ -344,12 +363,12 @@ const THEMES=[
 const SPECIALS=[
   {id:'ReginaldStarCount',branch:0,char:'Reginald',names:['星陨连降','群星坠落','星河倾泻','万千星陨'],effect:(f,p)=>'星体流派：每次同时攻击怪物数 +'+f+'（单体）'},
   {id:'ReginaldBlastRadius',branch:0,char:'Reginald',names:['星爆余波','星辉震荡','超新星爆','终焉星爆'],effect:(f,p)=>'陨石流派：解锁/强化爆炸范围与伤害 +'+Math.round(p)+'%'},
-  {id:'LudwigOrbitSwords',branch:1,char:'Ludwig',names:['环绕双剑','四象剑阵','万剑归宗','天剑领域'],effect:(f,p)=>'环绕流派：放弃基础劈砍，环绕剑 +'+f+' 把'},
-  {id:'LudwigSwordWave',branch:1,char:'Ludwig',names:['剑气斩','破空剑气','千剑破空','无上剑域'],effect:(f,p)=>'剑气流派：放弃基础劈砍，蓄力向最近敌人发射穿透剑气 +'+f},
+  {id:'SwordStorm',branch:1,char:'Ludwig',names:['剑刃风暴','裂风剑舞','飓风剑域','风暴剑神'],effect:()=>'剑刃风暴：剑气宽度每级 +10%（无上限），攻速 -15%，伤害 +10%'},
+  {id:'OrbitFormation',branch:1,char:'Ludwig',names:['环绕剑阵','四象剑阵','万剑归宗','天剑领域'],effect:()=>'环绕剑阵：初次 4 把、范围 +25%，每级数量 +1、大小 +5%（无上限）'},
   {id:'SunPillarWidth',branch:2,char:'SunMage',names:['烈焰巨柱','熔日光柱','炎狱天柱','焚天烈阳'],effect:(f,p)=>'火柱流派：火柱宽度与伤害 +'+Math.round(p)+'%'},
   {id:'SunPillarCount',branch:2,char:'SunMage',names:['多重火柱','烈日连喷','九阳齐射','万阳焚世'],effect:(f,p)=>'多重火柱流派：同时喷射火柱数量 +'+f},
-  {id:'MoonBounce',branch:3,char:'MoonMage',names:['月影弹射','月影连闪','月华跃迁','永夜弹幕'],effect:()=>'月影弹射：命中后弹射至附近目标，每次伤害递减 20%，最多 3 次'},
-  {id:'MoonSplit',branch:3,char:'MoonMage',names:['碎月分裂','碎月流光','千月纷飞','满月崩解'],effect:()=>'碎月分裂：命中后分裂 2 枚小月牙（伤害 50%），保留穿透与返回'},
+  {id:'MoonEclipse',branch:3,char:'MoonMage',names:['月蚀烙印','蚀月印记','永夜蚀痕','月蚀终章'],effect:()=>'月蚀烙印：命中留下 3 秒印记（移速 -20%、造成伤害 -15%），印记目标死亡 120px 爆发 50% 月牙伤害'},
+  {id:'MoonEcho',branch:3,char:'MoonMage',names:['满月回声','月华回响','盈月叠声','满月永续'],effect:()=>'满月回声：往返伤害 +10%、射程 +5%，最多 5 层'},
   {id:'LudwigBladeSize',branch:-1,char:'Ludwig',names:['剑刃磨砺','阔刃锻造','巨剑成型','开天巨刃'],effect:(f,p)=>'环绕剑刃大小 +'+Math.round(p)+'%（攻击范围提升）'}
 ];
 const specialsForChar=id=>SPECIALS.filter(s=>s.char===id);
@@ -366,7 +385,10 @@ const STATS=[
   {id:'regen',name:'每秒回血',names:['疗愈微光','生命涌泉','圣痕复苏','不朽之心'],flat:true},
   {id:'maxHp',name:'最大生命',names:['体魄锻炼','坚韧壁垒','巨人之血','不灭神躯']},
   {id:'xpGain',name:'经验倍率',names:['悟性','灵光一闪','顿悟之境','全知圣典'],special:'xpgain'},
-  {id:'pickupRadius',name:'经验吸收范围',names:['磁吸符','聚灵石','星辉磁石','万象引力']}
+  {id:'pickupRadius',name:'经验吸收范围',names:['磁吸符','聚灵石','星辉磁石','万象引力']},
+  // CE-T4 / CHG-06：14 项属性中的防御与闪避（pickupRadius 为遗留内部属性，不入池）
+  {id:'defense',name:'防御',names:['铁鳞','坚壁护甲','磐石之躯','不动明王'],flat:true,special:'defense'},
+  {id:'dodge',name:'闪避',names:['灵巧步','影踪闪烁','幻影身法','无相之影'],special:'dodge'}
 ];
 const QUALITY=['普通','精英','史诗','传说'];
 const QCOLORS=['#64748b','#3b9eff','#a855f7','#f43f5e'];
@@ -389,47 +411,38 @@ const rollWeightedEvent=rng=>{const total=EVENTS.reduce((s,e)=>s+e.weight,0);let
 const RELICS=[{name:'星辉护符',desc:'暴击率 +8%'},{name:'疾风之羽',desc:'移速 +12%'},{name:'命运硬币',desc:'幸运 +12'},
   {name:'铁壁纹章',desc:'护甲 +10%'},{name:'磁石核心',desc:'拾取半径 +45'},{name:'灼炎宝石',desc:'基础伤害 +15%'},
   {name:'时之沙漏',desc:'攻击间隔缩短 8%'},{name:'生命圣杯',desc:'最大生命 +25 并回复 25'}];
-// 十位首领各 8 套完全独立的专属技能（共 80 套），格式：[名称,模式,数量,张角,伤害系数,弹速系数,弹半径,预警,附加]
-// 模式：0扇形 1环形/双环 2追踪 3冲锋 4召唤 5螺旋 6冲击波 7激光 8十字 9横排波 10落点轰击 11扫射 12回旋 13雷区
+// CE-T1 / SOL-01 / ARC-01：十位首领各 6 套专属主题技能（共 60 套，归属 8 种攻击模式）
+// 格式：[名称,模式,数量,张角,伤害系数,弹速系数,弹半径,预警,附加]；模式 0扇形 1环形 2追踪 3冲锋 4召唤 5螺旋 6冲击波 7激光
 const BOSS_SKILLS=[
-  ['紫焰扇',0,7,0.16,0.72,1.00,7,0,0],['魔火环',1,16,0,0.60,0.92,7,0,0],['追踪火种',2,3,0.28,0.85,0.85,9,0,0],['焰尾突袭',3,1,0,1.05,0,0,0.80,0],
-  ['小恶魔召唤',4,3,0,0,0,0,0,0],['地狱火螺旋',5,12,0.42,0.58,0.95,6,0,0],['紫炎爆',6,1,0,1.20,0,0,1.00,195],['红焰法杖光束',7,1,0,1.05,0,0,0.90,38],
-  ['熔岩火球扇',0,9,0.14,0.78,0.90,9,0,0],['岩浆双环爆',1,18,0,0.62,0.80,8,0,0.45],['熔核追踪弹',2,2,0.30,0.92,0.90,11,0,0],['巨像冲撞',3,1,0,1.30,0,0,1.00,0],
-  ['熔岩怪召唤',4,2,0,0,0,0,0,0],['火山喷溅',10,5,0,0.95,0,0,1.15,95],['熔核震荡',6,1,0,1.30,0,0,1.10,225],['地裂熔流',11,5,0.30,0.72,0.85,8,0,0],
-  ['冰晶扇',0,6,0.20,0.70,1.05,7,0,0],['霜环',1,14,0,0.55,0.85,7,0,0],['冰锥追踪',2,3,0.22,0.80,0.95,8,0,0],['寒冰突进',3,1,0,1.00,0,0,0.75,0],
-  ['雪精灵召唤',4,3,0,0,0,0,0,0],['暴雪螺旋',5,14,0.36,0.50,0.80,6,0,0],['冰封冲击',6,1,0,1.15,0,0,1.20,210],['极寒射线',7,1,0,1.05,0,0,1.00,34],
-  ['骨刃扇',0,8,0.13,0.75,1.10,7,0,0],['亡魂环',1,20,0,0.60,0.95,7,0,0],['绿魂追踪',2,4,0.24,0.85,0.85,8,0,0],['骨矛冲锋',3,1,0,1.25,0,0,0.85,0],
-  ['亡灵召唤',4,4,0,0,0,0,0,0],['幽魂十字',8,4,0.30,0.65,0.90,7,0,0],['诅咒震荡',6,1,0,1.25,0,0,1.05,215],['冥界光束',7,1,0,1.15,0,0,0.95,40],
-  ['花瓣扇',0,10,0.12,0.68,0.95,6,0,0],['荆棘环',1,16,0,0.58,0.85,7,0,0],['花苞追踪',2,3,0.30,0.82,0.80,9,0,0],['藤鞭抽击',3,1,0,1.10,0,0,0.75,0],
-  ['藤蔓召唤',4,3,0,0,0,0,0,0],['花粉波浪',9,3,0.5,0.60,0.90,6,0,0],['自然冲击',6,1,0,1.15,0,0,1.00,190],['莲华光束',7,1,0,1.10,0,0,0.90,36],
-  ['龙焰扇',0,11,0.11,0.80,1.15,7,0,0],['龙火环',1,22,0,0.62,1.00,7,0,0],['火种追踪',2,3,0.25,0.90,1.00,9,0,0],['俯冲突袭',3,1,0,1.35,0,0,0.75,0],
-  ['幼龙召唤',4,2,0,0,0,0,0,0],['龙焰螺旋',5,16,0.32,0.58,1.05,6,0,0],['龙威震荡',6,1,0,1.35,0,0,1.00,240],['龙息光束',7,1,0,1.25,0,0,1.05,46],
-  ['菌弹扇',0,7,0.18,0.72,0.90,8,0,0],['毒孢环',1,15,0,0.58,0.80,8,0,0],['孢子追踪',2,4,0.26,0.82,0.80,9,0,0],['菌伞冲撞',3,1,0,1.15,0,0,0.85,0],
-  ['蘑菇召唤',4,4,0,0,0,0,0,0],['孢子雷区',13,6,0,0.85,0,0,1.00,85],['菌毯震荡',6,1,0,1.20,0,0,1.10,200],['毒雾射线',7,1,0,1.00,0,0,0.85,44],
-  ['雷弹扇',0,8,0.15,0.75,1.25,7,0,0],['雷环',1,18,0,0.60,1.10,7,0,0],['雷球追踪',2,3,0.28,0.88,1.05,9,0,0],['雷闪冲刺',3,1,0,1.20,0,0,0.65,0],
-  ['雷灵召唤',4,3,0,0,0,0,0,0],['闪电螺旋',5,12,0.48,0.55,1.20,6,0,0],['雷暴冲击',10,6,0,1.00,0,0,0.95,80],['落雷光束',7,1,0,1.20,0,0,0.80,40],
-  ['毒刺扇',0,9,0.14,0.72,0.95,6,0,0],['触须环',1,17,0,0.58,0.85,7,0,0],['触须追踪',2,4,0.24,0.85,0.85,8,0,0],['深潜突袭',3,1,0,1.18,0,0,0.80,0],
-  ['水母召唤',4,3,0,0,0,0,0,0],['电触回旋',12,5,0.40,0.72,0.95,8,0,0],['深海脉冲',6,1,0,1.25,0,0,1.15,225],['深渊光束',7,1,0,1.10,0,0,0.95,38],
-  ['星泡扇',0,10,0.13,0.70,0.90,9,0,0],['泡泡环',1,20,0,0.56,0.85,9,0,0],['星杖追踪',2,3,0.30,0.86,0.90,10,0,0],['星泡冲撞',3,1,0,1.20,0,0,0.85,0],
-  ['泡泡召唤',4,3,0,0,0,0,0,0],['星光十字',8,6,0.34,0.62,0.90,8,0,0],['泡泡冲击',6,1,0,1.22,0,0,1.05,205],['星辉扫射',11,6,0.24,0.68,0.95,8,0,0]
+  ['追踪火种',2,3,0.28,0.85,0.85,9,0,0],['焰尾突袭',3,1,0,1.05,0,0,0.80,0],['小恶魔召唤',4,3,0,0,0,0,0,0],['地狱火螺旋',5,12,0.42,0.58,0.95,6,0,0],['紫炎爆',6,1,0,1.20,0,0,1.00,195],['红焰法杖光束',7,1,0,1.05,0,0,0.90,38],
+  ['熔岩火球扇',0,9,0.14,0.78,0.90,9,0,0],['岩浆双环爆',1,18,0,0.62,0.80,8,0,0.45],['熔岩怪召唤',4,2,0,0,0,0,0,0],['火山喷溅',5,12,0.42,0.95,0.95,6,0,0],['熔核震荡',6,1,0,1.30,0,0,1.10,225],['地裂熔流',7,1,0,0.72,0,0,0.90,38],
+  ['冰晶扇',0,6,0.20,0.70,1.05,7,0,0],['霜环',1,14,0,0.55,0.85,7,0,0],['冰锥追踪',2,3,0.22,0.80,0.95,8,0,0],['寒冰突进',3,1,0,1.00,0,0,0.75,0],['冰封冲击',6,1,0,1.15,0,0,1.20,210],['极寒射线',7,1,0,1.05,0,0,1.00,34],
+  ['骨刃扇',0,8,0.13,0.75,1.10,7,0,0],['亡魂环',1,20,0,0.60,0.95,7,0,0],['绿魂追踪',2,4,0.24,0.85,0.85,8,0,0],['骨矛冲锋',3,1,0,1.25,0,0,0.85,0],['亡灵召唤',4,4,0,0,0,0,0,0],['幽魂十字',5,12,0.30,0.65,0.90,7,0,0],
+  ['花苞追踪',2,3,0.30,0.82,0.80,9,0,0],['藤鞭抽击',3,1,0,1.10,0,0,0.75,0],['藤蔓召唤',4,3,0,0,0,0,0,0],['花粉波浪',5,14,0.36,0.60,0.90,6,0,0],['自然冲击',6,1,0,1.15,0,0,1.00,190],['莲华光束',7,1,0,1.10,0,0,0.90,36],
+  ['龙焰扇',0,11,0.11,0.80,1.15,7,0,0],['龙火环',1,22,0,0.62,1.00,7,0,0],['幼龙召唤',4,2,0,0,0,0,0,0],['龙焰螺旋',5,16,0.32,0.58,1.05,6,0,0],['龙威震荡',6,1,0,1.35,0,0,1.00,240],['龙息光束',7,1,0,1.25,0,0,1.05,46],
+  ['菌弹扇',0,7,0.18,0.72,0.90,8,0,0],['毒孢环',1,15,0,0.58,0.80,8,0,0],['孢子追踪',2,4,0.26,0.82,0.80,9,0,0],['菌伞冲撞',3,1,0,1.15,0,0,0.85,0],['菌毯震荡',6,1,0,1.20,0,0,1.10,200],['毒雾射线',7,1,0,1.00,0,0,0.85,44],
+  ['雷弹扇',0,8,0.15,0.75,1.25,7,0,0],['雷环',1,18,0,0.60,1.10,7,0,0],['雷球追踪',2,3,0.28,0.88,1.05,9,0,0],['雷闪冲刺',3,1,0,1.20,0,0,0.65,0],['雷灵召唤',4,3,0,0,0,0,0,0],['闪电螺旋',5,12,0.48,0.55,1.20,6,0,0],
+  ['触须追踪',2,4,0.24,0.85,0.85,8,0,0],['深潜突袭',3,1,0,1.18,0,0,0.80,0],['水母召唤',4,3,0,0,0,0,0,0],['电触回旋',5,12,0.40,0.72,0.95,8,0,0],['深海脉冲',6,1,0,1.25,0,0,1.15,225],['深渊光束',7,1,0,1.10,0,0,0.95,38],
+  ['星泡扇',0,10,0.13,0.70,0.90,9,0,0],['泡泡环',1,20,0,0.56,0.85,9,0,0],['泡泡召唤',4,3,0,0,0,0,0,0],['星光十字',5,12,0.34,0.62,0.90,8,0,0],['泡泡冲击',6,1,0,1.22,0,0,1.05,205],['星辉扫射',7,1,0,0.68,0,0,0.90,36]
 ];
 const BOSS_DEFS=[
-  {name:'阿斯特赖亚',title:'紫焰小魔王',color:'#8b4fd8',mechanic:0,hp:1.00,shield:1.00,speed:1.00,damage:1.00,radius:1.00,model:'Imp',fx:'Fire',attacks:[0,1,2,3,4,5,6,7]},
-  {name:'伊格尼斯',title:'熔核巨像',color:'#ff6b3a',mechanic:2,hp:0.92,shield:0,speed:1.05,damage:1.10,radius:1.15,model:'LavaGolem',fx:'Lava',attacks:[8,9,10,11,12,13,14,15]},
-  {name:'塞拉菲娜',title:'霜寂雪巫',color:'#5bc8ff',mechanic:1,hp:1.05,shield:0,speed:0.92,damage:1.00,radius:1.00,model:'SnowMage',fx:'Ice',attacks:[16,17,18,19,20,21,22,23]},
-  {name:'阿努比斯',title:'骸骨之王',color:'#8fd46e',mechanic:1,hp:1.20,shield:0,speed:0.85,damage:1.15,radius:1.25,model:'SkeletonKing',fx:'Soul',attacks:[24,25,26,27,28,29,30,31]},
-  {name:'薇尔莉特',title:'莲花藤灵',color:'#4ec98b',mechanic:1,hp:0.96,shield:0,speed:1.15,damage:0.95,radius:0.92,model:'LotusVine',fx:'Nature',attacks:[32,33,34,35,36,37,38,39]},
-  {name:'欧米伽',title:'暗焰幼龙',color:'#ff7a3d',mechanic:0,hp:1.25,shield:1.30,speed:1.12,damage:1.20,radius:1.16,model:'DarkDragon',fx:'Dragonfire',attacks:[40,41,42,43,44,45,46,47]},
-  {name:'露娜莉丝',title:'菌伞魔菇',color:'#e35d6a',mechanic:2,hp:0.90,shield:0,speed:1.10,damage:1.05,radius:0.95,model:'Mushroom',fx:'Spore',attacks:[48,49,50,51,52,53,54,55]},
-  {name:'沃尔坎',title:'雷霆云灵',color:'#ffd54a',mechanic:0,hp:1.08,shield:1.15,speed:1.08,damage:1.05,radius:1.05,model:'StormCloud',fx:'Lightning',attacks:[56,57,58,59,60,61,62,63]},
-  {name:'诺克提斯',title:'深渊水母',color:'#a48be8',mechanic:0,hp:1.10,shield:1.10,speed:0.98,damage:1.10,radius:1.05,model:'Jellyfish',fx:'Abyss',attacks:[64,65,66,67,68,69,70,71]},
-  {name:'索拉里斯',title:'星泡蛙皇',color:'#ffd98a',mechanic:2,hp:1.00,shield:0,speed:1.02,damage:1.12,radius:1.10,model:'BubbleFrog',fx:'Bubble',attacks:[72,73,74,75,76,77,78,79]}
+  {name:'阿斯特赖亚',title:'紫焰小魔王',color:'#8b4fd8',mechanic:0,hp:1.00,shield:1.00,speed:1.00,damage:1.00,radius:1.00,model:'Imp',fx:'Fire',attacks:[0,1,2,3,4,5]},
+  {name:'伊格尼斯',title:'熔核巨像',color:'#ff6b3a',mechanic:2,hp:0.92,shield:0,speed:1.05,damage:1.10,radius:1.15,model:'LavaGolem',fx:'Lava',attacks:[6,7,8,9,10,11]},
+  {name:'塞拉菲娜',title:'霜寂雪巫',color:'#5bc8ff',mechanic:1,hp:1.05,shield:0,speed:0.92,damage:1.00,radius:1.00,model:'SnowMage',fx:'Ice',attacks:[12,13,14,15,16,17]},
+  {name:'阿努比斯',title:'骸骨之王',color:'#8fd46e',mechanic:1,hp:1.20,shield:0,speed:0.85,damage:1.15,radius:1.25,model:'SkeletonKing',fx:'Soul',attacks:[18,19,20,21,22,23]},
+  {name:'薇尔莉特',title:'莲花藤灵',color:'#4ec98b',mechanic:1,hp:0.96,shield:0,speed:1.15,damage:0.95,radius:0.92,model:'LotusVine',fx:'Nature',attacks:[24,25,26,27,28,29]},
+  {name:'欧米伽',title:'暗焰幼龙',color:'#ff7a3d',mechanic:0,hp:1.25,shield:1.30,speed:1.12,damage:1.20,radius:1.16,model:'DarkDragon',fx:'Dragonfire',attacks:[30,31,32,33,34,35]},
+  {name:'露娜莉丝',title:'菌伞魔菇',color:'#e35d6a',mechanic:2,hp:0.90,shield:0,speed:1.10,damage:1.05,radius:0.95,model:'Mushroom',fx:'Spore',attacks:[36,37,38,39,40,41]},
+  {name:'沃尔坎',title:'雷霆云灵',color:'#ffd54a',mechanic:0,hp:1.08,shield:1.15,speed:1.08,damage:1.05,radius:1.05,model:'StormCloud',fx:'Lightning',attacks:[42,43,44,45,46,47]},
+  {name:'诺克提斯',title:'深渊水母',color:'#a48be8',mechanic:0,hp:1.10,shield:1.10,speed:0.98,damage:1.10,radius:1.05,model:'Jellyfish',fx:'Abyss',attacks:[48,49,50,51,52,53]},
+  {name:'索拉里斯',title:'星泡蛙皇',color:'#ffd98a',mechanic:2,hp:1.00,shield:0,speed:1.02,damage:1.12,radius:1.10,model:'BubbleFrog',fx:'Bubble',attacks:[54,55,56,57,58,59]}
 ];
 const SCROLLS=[{kind:'Damage',name:'狂暴卷轴'},{kind:'Speed',name:'疾风卷轴'},{kind:'Armor',name:'铁壁卷轴'},{kind:'Luck',name:'幸运卷轴'}];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const norm=v=>{const l=Math.hypot(v.x,v.y);return l>1e-4?{x:v.x/l,y:v.y/l}:{x:1,y:0};};
-const xpForLevel=l=>{const n=l-1;return CFG.player.xpBase+CFG.player.xpLinear*n+CFG.player.xpQuad*n*n;};
+// CE-T7 / BAL-C03：经验曲线 100 × 1.4^(等级-1)
+const xpForLevel=l=>Math.round(CFG.player.xpBase*Math.pow(1.4,l-1));
 class Rng{
   constructor(seed){this.setSeed(seed);}
   setSeed(s){this.s=(s>>>0)||1;}
@@ -439,6 +452,9 @@ class Rng{
   int(a,b){return Math.floor(this.range(a,b+1));}
   chance(p){return this.next()<p;}
   pick(arr){return arr[Math.floor(this.next()*arr.length)];}
+  pickWeightedIndex(weights){let total=0;for(const w of weights)total+=Math.max(0,w);
+    if(total<=0)return -1;let r=this.next()*total;
+    for(let i=0;i<weights.length;++i){r-=Math.max(0,weights[i]);if(r<0)return i;}return weights.length-1;}
   shuffled(arr){const a=arr.slice();for(let i=a.length-1;i>0;--i){const j=Math.floor(this.next()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 }
 
@@ -449,7 +465,12 @@ class Game{
     this.activeTime=0;this.bossClock=0;this.stage=1;this.timelineBosses=0;this.bossIdsUsed=[];
     this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];this.chainArcs=[];
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
-    this.nextEventTimer=0;this.eventOfferTimer=0;}
+    this.nextEventTimer=0;this.eventOfferTimer=0;
+    // CE-T2/T3/T8：双计时、固定 60s 成长统计窗口、无尽首领周期计数
+    this.growthPeriodTimer=0;this.growthRateMul=1.0;this.killsInPeriod=0;
+    this.endlessBossCount=0;
+    // CE-T10/I-54：边缘标记数据源；CE-T11/I-55：快照不可用信号
+    this.markers=[];this.onMarkers=()=>{};this.onSnapshotUnavailable=()=>{};}
   start(charId,theme,seed,atkType){
     this.clearSave(); // CHG-02/03 / FR-29：开局即清除旧快照
     const c=CFG.player,ch=CHARACTERS.find(x=>x.id===charId)||CHARACTERS[0];
@@ -461,9 +482,12 @@ class Game{
       attackInterval:c.autoAttackInterval,attackTimer:0,invuln:0,pickupRadius:c.pickupRadius,
       projectileSpeed:c.projectileSpeed,projectileRadius:c.projectileRadius,dodgeCd:0,lifesteal:0,
       healInSecond:0,healSecondTimer:0, // BAL-C07/C08：与每秒回血共用的 2%/秒回血窗口
-      armor:0,magnetChance:0,solarDamage:0,lunarDamage:0,lunarReduce:0,swordRamp:0,swordRampStep:0,swordRampMax:0,
+      armor:0,defense:0,dodge:0,magnetChance:0,solarDamage:0,lunarDamage:0,lunarReduce:0,swordRamp:0,swordRampStep:0,swordRampMax:0,
       starCount:1,starBlastRadius:CFG.char.reginaldStarBlastRadius,starBlastDamageMul:0,starDamageMul:CFG.char.reginaldStarDamageMul,
       swordWaveCount:0,orbitSwords:0,orbitAngle:0,orbitTick:0,orbitBladeSize:1,waveCharge:0,
+      // CE-T6 / BAL-C02 / SOL-13：新流派分支状态
+      swordStormLevel:0,orbitFormationLevel:0,stormWidthMul:1.0,
+      moonEclipseUnlocked:false,moonEchoStacks:0,moonEchoRangeMul:1.0,
       sunPillarWidth:CFG.char.sunPillarWidth,sunPillarPierce:CFG.char.sunPillarPierce,sunPillarCount:1,
       sunPillarRange:CFG.char.sunRange,boomerangCount:1,boomerangPierce:CFG.char.moonBoomerangPierce,
       splitCount:0,splitDamageMul:0,boomerangRange:0,
@@ -484,6 +508,7 @@ class Game{
         this.p.boomerangRange=CFG.char.moonBoomerangRange;break;
     }
     this.elapsed=0;this.activeTime=0;this.bossClock=0;this.stage=1;this.timelineBosses=0;this.bossIdsUsed=[];
+    this.growthPeriodTimer=0;this.growthRateMul=1.0;this.killsInPeriod=0;this.endlessBossCount=0;
     this.bossDecision=false;this.endlessMode=false;this.bossNovas=[];this.chainArcs=[];
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
     this.nextEventTimer=this.rng.range(CFG.event.firstDelayMin,CFG.event.firstDelayMax);this.eventOfferTimer=0;
@@ -492,6 +517,7 @@ class Game{
     this.eventsPerFloor={};this.stats={eventsDone:0,bonusUpgrades:0,conflicts:0};
     this.surgeTimer=0;this.nextSurge=this.rng.range(CFG.spawn.surgeIntervalMin,CFG.spawn.surgeIntervalMax);
     this.spawnAccum=0;this.phase='Playing';this.roomPhase='Combat';this.deathCause='';
+    this.markers=[];this.onMarkers(this.markers);
     this.enterRoom(1,1,'Combat');this.onUi();
   }
   normalDamage(){return this.p.skillDamage*CFG.player.damageSkillMul+this.p.baseDamage*CFG.player.damageBaseMul;}
@@ -507,16 +533,34 @@ class Game{
     (this.p.contractUnlocked?CFG.upgrade.contractIntervalMul:1)*
     (this.p.inCharge?CFG.arena.chargeIntervalMul:1));}
   sigMul(){let m=this.p.contractUnlocked?CFG.upgrade.contractDamageMul:1;
-    switch(this.p.character){case 'Ludwig':m*=1+this.p.swordRamp;break;case 'SunMage':m*=1+this.p.solarDamage;break;
+    switch(this.p.character){
+      case 'Ludwig':m*=1+this.p.swordStormLevel*CFG.sword.stormDamageStep;break;
+      case 'SunMage':m*=1+this.p.solarDamage;break;
       case 'MoonMage':m*=1+this.p.lunarDamage;break;}return m;}
-  endlessDiff(){return 1+CFG.endless.difficultyPerCycle*Math.max(0,this.floor-CFG.arena.roomsPerFloor);}
+  // CE-T8 / SOL-10：无尽每 480 秒首领周期，血量/伤害较上一轮 +15% 叠乘
+  endlessDiff(){const cycles=Math.max(0,this.floor-CFG.arena.roomsPerFloor)+this.endlessBossCount;
+    return Math.pow(1+CFG.endless.difficultyPerCycle,cycles);}
   stageScale(){const T=CFG.timeline;let s={hp:1,damage:1,speed:1,spawn:1};
     if(this.stage>=2){s.hp*=T.stage2HpMul;s.damage*=T.stage2DamageMul;s.speed*=T.stage2SpeedMul;s.spawn*=T.stage2SpawnMul;}
     if(this.stage>=3){s.hp*=T.stage3HpMul;s.damage*=T.stage3DamageMul;s.speed*=T.stage3SpeedMul;s.spawn*=T.stage3SpawnMul;}
     if(this.stage>T.stageCount){const e=1+T.endlessPerCycle*(this.stage-T.stageCount);s.hp*=e;s.damage*=e;s.spawn*=e;}
     return s;}
-  nextBossCountdown(){const T=CFG.timeline;if(this.timelineBosses>=T.stageCount||this.bossDecision)return -1;
+  nextBossCountdown(){const T=CFG.timeline;
+    if(this.endlessMode)return Math.max(0,T.endlessBossSeconds-this.bossClock);
+    if(this.timelineBosses>=T.stageCount||this.bossDecision)return -1;
     const th=[T.boss1,T.boss2,T.boss3];return Math.max(0,th[this.timelineBosses]-this.bossClock);}
+  // CE-T8 / BAL-C04 / SOL-08：I-53 全局首领出现时间历史（仅统计，绝不是读档入口）
+  appendBossHistory(def){
+    const rec={bossName:def.name,actualGameTime:this.activeTime,
+      bossSpawnTime:this.endlessMode?this.bossClock+CFG.timeline.endlessBossSeconds:this.bossClock,
+      mode:this.endlessMode?'Endless':(this.boss.timeline?'Story':'InMap'),
+      characterId:this.p.character,seed:this.seed};
+    try{const key=CFG.save.historyKey,raw=localStorage.getItem(key),arr=raw?JSON.parse(raw):[];
+      if(!Array.isArray(arr))throw new Error('invalid history');
+      arr.push(rec);localStorage.setItem(key,JSON.stringify(arr));}catch(e){}
+  }
+  bossHistory(){try{const raw=localStorage.getItem(CFG.save.historyKey);
+    const arr=raw?JSON.parse(raw):[];return Array.isArray(arr)?arr:[];}catch(e){return[];}}
   spawnRate(){const ramp=Math.min(1,this.elapsed/Math.max(1,CFG.spawn.initialRampSeconds));
     let b=CFG.spawn.baseRate+(CFG.spawn.rampTargetRate-CFG.spawn.baseRate)*ramp;
     b+=CFG.spawn.ratePerMinute*Math.floor(Math.max(0,this.elapsed-CFG.spawn.initialRampSeconds)/60);
@@ -634,10 +678,15 @@ class Game{
     this.minigame=mg;
   }
   createEnemy(kind,pos,elite){
-    const e=CFG.enemy,D=this.endlessDiff(),S=this.stageScale();
-    const cap=this.endlessMode?e.endlessGrowthCap:e.growthCap;
-    const grow=(perSec,stageMul)=>{const v=1+perSec*this.elapsed;return (cap>0?Math.min(cap,v):v)*stageMul;};
-    const hpG=grow(e.hpGrowth,S.hp),dmgG=grow(e.dmgGrowth,S.damage),spdG=grow(e.spdGrowth,S.speed);
+    const e=CFG.enemy,G=CFG.growth,D=this.endlessDiff(),S=this.stageScale();
+    const cap=this.endlessMode?G.endlessCap:0;
+    // CE-T3 / CHG-05：以 FR-23b 为窗口的 60s 统计成长速率，非无尽总上限 5×/2×/2×
+    const grow=(perSec,stageMul,statCap)=>{
+      const v=(1+perSec*this.bossClock*this.growthRateMul)*stageMul;
+      return (cap>0?Math.min(cap,v):(statCap>0?Math.min(statCap,v):v));
+    };
+    const hpG=grow(G.hpPerSec,S.hp,G.hpCap),dmgG=grow(G.damagePerSec,S.damage,G.damageCap),spdG=grow(G.speedPerSec,S.speed,G.speedCap);
+    const gt=this.bossClock*this.growthRateMul;
     let hp,spd,dmg;
     switch(kind){
       case 'Charger':hp=e.chargerHp;spd=e.chargerSpeed;dmg=e.chargerDamage;break;
@@ -651,7 +700,11 @@ class Game{
     }
     return {id:this.nextId++,kind,x:pos.x,y:pos.y,hp:hp*D*hpG,maxHp:hp*D*hpG,speed:spd*spdG,
       damage:dmg*D*dmgG,radius:elite?e.radius*1.25:e.radius,elite:!!elite,affix:elite?this.rng.int(0,3):0,
-      attackTimer:1.5,stateTimer:0,hitFlash:0,slowTimer:0,elem:{Fire:0,Ice:0,Lightning:0,Acid:0,cd:0,brittle:0},
+      // CE-T4 / CHG-06 / CORE-04：怪物防御 100 点 / 闪避 30% 上限
+      defense:Math.min(CFG.stats.monsterDefenseCap,(e.defenseBase+e.defensePerSec*gt)*(elite?e.eliteHpMul:1)),
+      dodge:Math.min(CFG.stats.monsterDodgeCap,e.dodgeBase+e.dodgePerSec*gt),
+      attackTimer:1.5,stateTimer:0,hitFlash:0,slowTimer:0,eclipseTimer:0,eclipseDamage:0,
+      elem:{Fire:0,Ice:0,Lightning:0,Acid:0,cd:0,brittle:0},
       eventTarget:false};
   }
   spawnInMapBoss(){this.spawnBoss(false,CFG.boss.hpScale*this.stageScale().hp);}
@@ -663,13 +716,18 @@ class Game{
   spawnBoss(timeline,hpScale){
     const B=CFG.boss;
     let pool=[];
-    for(let i=0;i<BOSS_DEFS.length;++i)if(!this.bossIdsUsed.includes(i))pool.push(i);
-    if(!pool.length){this.bossIdsUsed=[];for(let i=0;i<BOSS_DEFS.length;++i)pool.push(i);}
+    // CHG-04 / FR-26a：无尽首领可重复（避免连续两次同一首领）；非无尽单局不重复
+    if(this.endlessMode){
+      for(let i=0;i<BOSS_DEFS.length;++i)pool.push(i);
+      if(pool.length>1&&this.bossIdsUsed.length)pool=pool.filter(i=>i!==this.bossIdsUsed[this.bossIdsUsed.length-1]);
+    }else{
+      for(let i=0;i<BOSS_DEFS.length;++i)if(!this.bossIdsUsed.includes(i))pool.push(i);
+      if(!pool.length){this.bossIdsUsed=[];for(let i=0;i<BOSS_DEFS.length;++i)pool.push(i);}
+    }
     const id=this.rng.pick(pool),def=BOSS_DEFS[id];
     this.bossIdsUsed.push(id);
     const kind=['Shield','DamageReduce','Barrage'][def.mechanic];
-    const D=this.endlessDiff()*(1+CFG.endless.bossHpPerCycle*Math.max(0,this.floor-CFG.arena.roomsPerFloor));
-    const total=D*hpScale;
+    const D=this.endlessDiff(),total=D*hpScale;
     const hp=B.baseHp*def.hp*total,shield=B.baseShield*def.shield*total;
     const r=B.baseRadius*def.radius;
     const pos={x:this.room.w/2,y:this.room.h/2-160};
@@ -678,12 +736,20 @@ class Game{
       attackCd:new Array(BOSS_SKILLS.length).fill(0),
       model:def.model,fx:def.fx,timeline:!!timeline,
       kind,x:pos.x,y:pos.y,hp,maxHp:hp,shield,maxShield:shield,
-      speed:B.baseSpeed*def.speed,damage:B.baseDamage*def.damage*this.stageScale().damage,radius:r,
+      speed:B.baseSpeed*def.speed,
+      // BAL-C10：首领对玩家技能伤害整体 +20%，与无尽每轮 +15% 叠乘
+      damage:B.baseDamage*def.damage*this.stageScale().damage*D*(1+B.skillDamageBonus),radius:r,
       hitFlash:0,elapsed:0,phase:1,acidStacks:0,drShockTimer:0,breakVulnTimer:0,shieldRespawnTimer:0,
       reinforceTimer:this.rng.range(B.reinforceIntervalMin,B.reinforceIntervalMax),
       mechanicTimer:20,fanTimer:2.5,ringTimer:3,homingTimer:5,enraged:false,
-      attackTimer:B.attackInterval,lastAttack:-1,spiralStep:0,hint:''};
+      attackTimer:B.attackInterval,lastAttack:-1,spiralStep:0,hint:'',eclipseTimer:0,eclipseDamage:0};
+    this.appendBossHistory(def);
     if(!timeline)this.p.itemLog.unshift('原地图讨伐首领 · '+def.name+'（'+def.title+'）');
+  }
+  spawnEndlessBoss(){
+    this.endlessBossCount++;
+    this.spawnBoss(true,this.stageScale().hp);
+    this.p.itemLog.unshift('无尽首领 #'+this.endlessBossCount+' 降临：'+this.boss.name+'（'+this.boss.title+'）');
   }
   onTimelineBossDefeated(){
     this.bossDecision=true;this.phase='BossDecision';
@@ -703,7 +769,7 @@ class Game{
   decideBossEndless(){
     if(!this.bossDecision||this.timelineBosses<CFG.timeline.stageCount)return;
     this.clearSave(); // CHG-03 / FR-29：进入无尽立即删档且不保留
-    this.bossDecision=false;this.endlessMode=true;this.stage++;this.boss=null;
+    this.bossDecision=false;this.endlessMode=true;this.bossClock=0;this.endlessBossCount=0;this.stage++;this.boss=null;
     this.phase='Playing';this.roomPhase='Combat';this.roomTime=0;
     this.roomDuration=this.rng.range(CFG.game.roomSecondsMin,CFG.game.roomSecondsMax);
     this.p.itemLog.unshift('进入无尽模式 · 难度继续提升');
@@ -713,7 +779,12 @@ class Game{
     if(!this.bossDecision)return;
     this.bossDecision=false;this.endRun();
   }
-  endRun(){this.paused=false;this.phase='GameOver';this.deathCause='主动结束本局';this.onUi();}
+  endRun(){this.paused=false;this.phase='GameOver';this.deathCause='主动结束本局';this.clearSave();this.onUi();}
+  onEndlessBossDefeated(){
+    this.bossNovas=[];this.telegraphs=[];this.phase='Playing';this.roomPhase='Combat';
+    this.grantRelic();this.grantScroll(this.rng.chance(0.5)?'Damage':'Luck');
+    this.p.itemLog.unshift('无尽首领已击败 · 难度提升并继续探索');this.onUi();
+  }
   xpForEnemy(e){const base=e.kind==='Child'?CFG.player.xpChild:e.kind==='Charger'||e.kind==='Crab'?CFG.player.xpCharger:
     e.kind==='Splitter'?CFG.player.xpSplitter:CFG.player.xpRanged;
     const scale=1+0.12*(this.elapsed/60)+0.25*Math.max(0,this.stage-1);
@@ -728,11 +799,25 @@ class Game{
     dt=Math.min(dt,0.05);this.elapsed+=dt;this.roomTime+=dt;
     if(this.bossDecision){this.updateEffects(dt);return;}
     this.activeTime+=dt;
-    if(!this.hasBoss())this.bossClock+=dt;
+    // CE-T2/T3：FR-23a 实际游戏时间恒增；FR-23b 首领刷新时间与成长统计窗口在首领战期间冻结
+    if(!this.hasBoss()){this.bossClock+=dt;this.growthPeriodTimer+=dt;}
+    const G=CFG.growth;
+    if(this.growthPeriodTimer>=G.secondsPerPeriod){
+      const excess=Math.max(0,this.killsInPeriod-G.killsThreshold);
+      const steps=Math.floor(excess/Math.max(1,G.killsPerStep));
+      this.growthRateMul=Math.min(G.rateMulCap,1.0+G.rateStep*steps);
+      this.growthPeriodTimer-=G.secondsPerPeriod;
+      this.killsInPeriod=0;
+    }
     const T=CFG.timeline;
     if(this.timelineBosses<T.stageCount&&!this.hasBoss()){
       const th=[T.boss1,T.boss2,T.boss3];
       if(this.bossClock>=th[this.timelineBosses])this.spawnTimelineBoss();
+    }
+    // CHG-04 / FR-26a：无尽每 480 秒（FR-23b）触发一次首领，首领战期间暂停
+    if(this.endlessMode&&!this.hasBoss()&&this.bossClock>=T.endlessBossSeconds){
+      this.bossClock-=T.endlessBossSeconds;
+      this.spawnEndlessBoss();
     }
     // 每位时间轴首领出现前 1 分钟怪物潮，数量随排程时间递增
     if(this.timelineBosses<T.stageCount&&!this.hasBoss()){
@@ -789,6 +874,24 @@ class Game{
     }
     if(this.projectiles.length>520)this.projectiles.splice(0,this.projectiles.length-520);
     this.checkClear();
+    this.refreshEdgeMarkers();
+  }
+  // CE-T10 / I-54：任务/首领边缘方向标记，仅变化时回调
+  edgeMarkers(){
+    const out=[],make=(type,targetId,target)=>{
+      const dx=target.x-this.p.x,dy=target.y-this.p.y,d=Math.hypot(dx,dy);
+      return {targetType:type,targetId,directionAngle:Math.atan2(dy,dx),distance:d,visible:d>120};
+    };
+    if(this.roomPhase==='EventActive'&&this.eventZone&&this.eventZone.active)
+      out.push(make('Task',this.event?this.event.kind:0,this.eventZone));
+    if(this.hasBoss())out.push(make('Boss',this.boss.defId,this.boss));
+    return out;
+  }
+  refreshEdgeMarkers(){
+    const next=this.edgeMarkers();
+    if(JSON.stringify(next)!==JSON.stringify(this.markers)){
+      this.markers=next;this.onMarkers(next);
+    }
   }
   // BAL-C07/C08（FR-33）：吸血与每秒回血共用 2% 最大生命/秒上限
   healPerSecCap(){return CFG.player.healPerSecCapRatio*this.p.maxHp;}
@@ -834,7 +937,7 @@ class Game{
       p.itemLog.unshift('星辉赐福 · 伤害 +25% / 移速 +15%（10 秒）');
     }
     p.attackTimer-=dt;
-    const waveBranch=p.character==='Ludwig'&&p.exclusiveBranch[1]==='LudwigSwordWave';
+    const waveBranch=p.character==='Ludwig'&&p.exclusiveBranch[1]==='SwordStorm';
     p.waveCharge=waveBranch?clamp(1-p.attackTimer/Math.max(0.05,this.attackInterval()),0,1):0;
     if(p.attackTimer<=0&&(this.enemies.length>0||this.hasBoss())){
       p.attackTimer=this.attackInterval();
@@ -864,24 +967,24 @@ class Game{
   }
   emitSwordWave(){
     const p=this.p,ch=CFG.char;
-    const dmg=this.outgoingDamage()*this.sigMul()*(0.85+0.12*p.swordWaveCount);
+    const dmg=this.outgoingDamage()*this.sigMul();
     const elem=this.nextElement();
     let target=null,best=ch.ludwigWaveRange;
     for(const e of this.enemies){if(e.hp<=0)continue;const d=dist(e,p);if(d<best){best=d;target=e;}}
     if(this.hasBoss()){const d=dist(this.boss,p);if(d<best){best=d;target=null;}}
     let dx=target?target.x-p.x:p.facing.x,dy=target?target.y-p.y:p.facing.y;
     const len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
-    const range=ch.ludwigWaveRange+p.swordWaveCount*45;
+    const range=ch.ludwigWaveRange+p.swordStormLevel*45;
     this.addProj({x:p.x,y:p.y,vx:dx*ch.ludwigWaveSpeed,vy:dy*ch.ludwigWaveSpeed,
-      damage:dmg,radius:22+3*p.swordWaveCount,life:range/ch.ludwigWaveSpeed,
-      pierce:3+p.swordWaveCount,pierceMax:3+p.swordWaveCount,
+      damage:dmg,radius:22*(1+CFG.sword.stormWidthStep*p.swordStormLevel),life:range/ch.ludwigWaveSpeed,
+      pierce:3+p.swordStormLevel,pierceMax:3+p.swordStormLevel,
       maxTravel:range,swordWave:true,element:elem});
   }
   meleeSwing(){
     const c=CFG.player,p=this.p;
     if(p.character==='Ludwig'){
-      if(p.exclusiveBranch[1]==='LudwigOrbitSwords')return;
-      if(p.exclusiveBranch[1]==='LudwigSwordWave'){this.emitSwordWave();return;}
+      if(p.exclusiveBranch[1]==='OrbitFormation')return;
+      if(p.exclusiveBranch[1]==='SwordStorm'){this.emitSwordWave();return;}
     }
     let baseAngle=Math.atan2(p.facing.y,p.facing.x);
     const full=p.character==='SunMage';
@@ -893,8 +996,7 @@ class Game{
       for(const e of this.enemies){if(e.hp<=0)continue;const d=dist(e,p);if(d<best){best=d;target=e;}}
       if(this.hasBoss()&&dist(this.boss,p)<best)target=this.boss;
       if(target){const dx=target.x-p.x,dy=target.y-p.y,l=Math.hypot(dx,dy)||1;
-        baseAngle=Math.atan2(dy,dx);p.facing={x:dx/l,y:dy/l};}
-      p.swordRamp=Math.min(p.swordRampMax,p.swordRamp+p.swordRampStep);}
+        baseAngle=Math.atan2(dy,dx);p.facing={x:dx/l,y:dy/l};}}
     if(p.character==='SunMage')radius=CFG.char.sunPulseRadius;
     const dmg=this.outgoingDamage()*this.sigMul();
     // 太阳法师唯一基础攻击为自动锁定火柱：不再叠加近战范围伤害
@@ -970,9 +1072,9 @@ class Game{
         const a=baseAngle+(i-(count-1)/2)*0.20;
         this.addProj({x:p.x,y:p.y,vx:Math.cos(a)*p.projectileSpeed*0.9,vy:Math.sin(a)*p.projectileSpeed*0.9,
           damage:dmg*0.85,radius:p.projectileRadius+4,life:3,boomerang:true,
-          maxTravel:p.boomerangRange+(p.attackRange-c.attackRangeRanged)*0.5,
-          pierce:p.boomerangPierce,element:elem,
-          bounceLeft:p.moonBounceMax,split:p.moonSplitCount,splitMul:CFG.moon.splitDamageMul});
+          // CE-T6 / BAL-C02：满月回声射程 +5%/层；月蚀烙印命中附加印记
+          maxTravel:(p.boomerangRange+(p.attackRange-c.attackRangeRanged)*0.5)*p.moonEchoRangeMul,
+          pierce:p.boomerangPierce,element:elem,moonEclipse:p.moonEclipseUnlocked});
       }
     }
   }
@@ -1012,16 +1114,17 @@ class Game{
     for(const e of this.enemies){
       if(e.hp<=0)continue;
       e.hitFlash=Math.max(0,e.hitFlash-dt);e.slowTimer=Math.max(0,e.slowTimer-dt);
+      if(e.eclipseTimer>0)e.eclipseTimer=Math.max(0,e.eclipseTimer-dt);
       e.attackTimer-=dt;
       const d=dist(e,this.p),dir=norm({x:this.p.x-e.x,y:this.p.y-e.y});
-      let spd=e.speed*(e.slowTimer>0?0.7:1)*(e.elem.Ice>0?0.7:1);
+      let spd=e.speed*(e.slowTimer>0?0.7:1)*(e.elem.Ice>0?0.7:1)*(e.eclipseTimer>0?CFG.moon.eclipseSpeedMul:1);
       if(e.kind==='Bee'){
         if(d>150)this.moveWithCollision(e,dir.x*spd*dt,dir.y*spd*dt,e.radius*0.8);
         else this.moveWithCollision(e,-dir.y*spd*0.45*dt,dir.x*spd*0.45*dt,e.radius*0.8);
         if(e.attackTimer<=0&&d<c.beeRange){
           e.attackTimer=c.beeInterval;
           this.addProj({x:e.x,y:e.y,vx:dir.x*c.beeProjSpeed,vy:dir.y*c.beeProjSpeed,
-            damage:e.damage,radius:5.5,life:3.0,fromPlayer:false,color:'#ffc03c',fx:'Bubble'});
+            damage:e.damage*(e.eclipseTimer>0?CFG.moon.eclipseDamageMul:1),radius:5.5,life:3.0,fromPlayer:false,color:'#ffc03c',fx:'Bubble'});
         }
       }else if(e.kind==='Ghost'){
         const sway=Math.sin(this.elapsed*3+e.id)*0.35;
@@ -1029,17 +1132,18 @@ class Game{
         if(e.attackTimer<=0&&d<c.ghostRange){
           e.attackTimer=c.ghostInterval;
           this.addProj({x:e.x,y:e.y+8,vx:dir.x*c.ghostProjSpeed,vy:dir.y*c.ghostProjSpeed,
-            damage:e.damage,radius:6.5,life:3.4,fromPlayer:false,color:'#ffdc6e',fx:'Soul'});
+            damage:e.damage*(e.eclipseTimer>0?CFG.moon.eclipseDamageMul:1),radius:6.5,life:3.4,fromPlayer:false,color:'#ffdc6e',fx:'Soul'});
         }
       }else{
         if(e.kind==='Ranged'&&d<c.rangedRange&&d>c.rangedKeepDistance)spd=0;
         if(d>e.radius+CFG.player.radius)this.moveWithCollision(e,dir.x*spd*dt,dir.y*spd*dt,e.radius*0.8);
         if(e.kind==='Ranged'&&e.attackTimer<=0&&d<c.rangedRange){
           e.attackTimer=c.rangedInterval;
-          this.addProj({x:e.x,y:e.y,vx:dir.x*180,vy:dir.y*180,damage:e.damage,radius:6,life:2.6,fromPlayer:false});
+          this.addProj({x:e.x,y:e.y,vx:dir.x*180,vy:dir.y*180,
+            damage:e.damage*(e.eclipseTimer>0?CFG.moon.eclipseDamageMul:1),radius:6,life:2.6,fromPlayer:false});
         }
       }
-      if(d<e.radius+CFG.player.radius)this.damagePlayer(e.damage,this.enemyLabel(e.kind));
+      if(d<e.radius+CFG.player.radius)this.damagePlayer(e.damage*(e.eclipseTimer>0?CFG.moon.eclipseDamageMul:1),this.enemyLabel(e.kind));
       this.tickElem(e,dt);
     }
     this.enemies=this.enemies.filter(e=>e.hp>0);
@@ -1111,6 +1215,8 @@ class Game{
   }
   damageEnemy(e,amount,elem,fromChain){
     if(e.hp<=0)return;
+    // CORE-04 / I-20：怪物闪避独立判定（上限 30%）
+    if(this.rng.chance(Math.min(CFG.stats.monsterDodgeCap,e.dodge||0)/100))return;
     amount=this.applyElement(e,elem,amount);
     if(elem==='Lightning'&&!fromChain)this.triggerLightningChain(e);
     let mul=1;
@@ -1118,7 +1224,9 @@ class Game{
     if(e.elem.brittle>0)mul*=1.2;
     const crit=this.rng.chance(Math.min(CFG.player.critCap,this.p.critChance));
     if(crit)mul*=this.p.critMultiplier;
-    const actual=Math.max(1,amount*mul);
+    // CORE-04 / I-20：怪物防御线性减伤 amount / (1 + defense / 100)，上限 100 点
+    const def=Math.min(CFG.stats.monsterDefenseCap,e.defense||0);
+    const actual=Math.max(1,amount*mul/(1+def/CFG.stats.defenseMitigationDivisor));
     e.hp-=actual;e.hitFlash=0.12;this.damageDealt+=actual;
     this.texts.push({x:e.x,y:e.y-e.radius-8,value:Math.round(actual),crit,life:0.85});
     for(let i=0;i<3;++i)this.particles.push({x:e.x,y:e.y,vx:this.rng.range(-60,60),vy:this.rng.range(-60,60),
@@ -1127,6 +1235,17 @@ class Game{
   }
   onKill(e,actual){
     this.kills++;
+    this.killsInPeriod++; // CE-T3 / CHG-05：计入当前 60 秒清怪统计周期
+    // BAL-C02「月蚀烙印」：印记目标死亡，120px 内爆发 50% 月牙伤害
+    if(e.eclipseTimer>0&&e.eclipseDamage>0){
+      const burst=e.eclipseDamage*CFG.moon.eclipseBurstDamageMul;
+      e.eclipseTimer=0;
+      for(const o of this.enemies.slice())
+        if(o.hp>0&&o.id!==e.id&&dist(o,e)<=CFG.moon.eclipseBurstRadius)
+          this.damageEnemy(o,burst,null,true);
+      if(this.hasBoss()&&dist(this.boss,e)<=CFG.moon.eclipseBurstRadius)
+        this.damageBoss(burst,null);
+    }
     if(this.roomPhase==='EventActive'&&this.eventState)this.eventState.kills++;
     if(this.p.lifesteal>0)this.applyHealing((actual||0)*this.p.lifesteal); // BAL-C07 / FR-33
     if(this.p.magnetChance>0&&this.rng.chance(this.p.magnetChance))this.grantXp(this.xpForEnemy(e));
@@ -1156,8 +1275,10 @@ class Game{
     const actual=Math.max(1,amount*mul);b.hp=Math.max(0,b.hp-actual);b.hitFlash=0.12;this.damageDealt+=actual;
     this.texts.push({x:b.x,y:b.y-b.radius-10,value:Math.round(actual),crit,life:0.85});
     if(b.hp<=0){
-      if(b.timeline)this.onTimelineBossDefeated();
-      else{this.p.itemLog.unshift('首领已击败 · 继续当前地图探索');}
+      if(b.timeline){
+        if(this.endlessMode)this.onEndlessBossDefeated();
+        else this.onTimelineBossDefeated();
+      }else{this.p.itemLog.unshift('首领已击败 · 继续当前地图探索');}
     }
   }
   castBossAttack(skillId){
@@ -1288,10 +1409,20 @@ class Game{
         if(t){const d=norm({x:t.x-p.x,y:t.y-p.y}),s=Math.hypot(p.vx,p.vy);p.vx+=d.x*s*3*dt;p.vy+=d.y*s*3*dt;
           const ns=Math.hypot(p.vx,p.vy)||1;p.vx=p.vx/ns*s;p.vy=p.vy/ns*s;}
       }
-      if(p.boomerang){p.travel+=Math.hypot(p.vx,p.vy)*dt;if(p.travel>p.maxTravel){p.vx*=-1;p.vy*=-1;p.boomerang=false;}}
+      // CE-T6 / BAL-C02「满月回声」：往返伤害每层 +10%，返回时可再次命中
+      if(p.returning){
+        const back=norm({x:this.p.x-p.x,y:this.p.y-p.y}),sp=Math.hypot(p.vx,p.vy);
+        p.vx=back.x*sp;p.vy=back.y*sp;
+        if(dist(p,this.p)<CFG.player.radius+p.radius+4){this.projectiles.splice(i,1);continue;}
+      }else if(p.boomerang){
+        p.travel+=Math.hypot(p.vx,p.vy)*dt;
+        if(p.travel>p.maxTravel){p.returning=true;p.hitIds=[];
+          p.damage*=1+CFG.moon.echoReturnDamageStep*this.p.moonEchoStacks;}
+      }
       p.x+=p.vx*dt;p.y+=p.vy*dt;
       if(p.x<this.room.wall||p.x>this.room.w-this.room.wall||p.y<this.room.wall||p.y>this.room.h-this.room.wall||this.blocked(p.x,p.y,p.radius*0.5)){
-        if(p.boomerang){p.vx*=-1;p.vy*=-1;p.boomerang=false;}else{this.projectiles.splice(i,1);continue;}
+        if(p.boomerang){p.returning=true;p.hitIds=[];
+          p.damage*=1+CFG.moon.echoReturnDamageStep*this.p.moonEchoStacks;}else{this.projectiles.splice(i,1);continue;}
       }
       if(!p.fromPlayer){
         if(dist(p,this.p)<CFG.player.radius+p.radius){this.damagePlayer(p.damage,'弹幕');this.projectiles.splice(i,1);}
@@ -1301,18 +1432,10 @@ class Game{
       for(const e of this.enemies){
         if(e.hp<=0||p.hitIds.includes(e.id))continue;
         if(dist(p,e)<e.radius+p.radius){
-          p.hitIds.push(e.id);this.damageEnemy(e,p.damage,p.element,false);
-          if(p.bounceLeft>0){
-            let next=null,best=CFG.moon.bounceRange;
-            for(const o of this.enemies){if(o.hp<=0||p.hitIds.includes(o.id))continue;const d=dist(o,p);if(d<best){best=d;next=o;}}
-            if(next){const dir=norm({x:next.x-p.x,y:next.y-p.y}),sp=Math.hypot(p.vx,p.vy)||1;
-              this.addProj(Object.assign({},p,{x:p.x,y:p.y,vx:dir.x*sp,vy:dir.y*sp,
-                damage:p.damage*(1-CFG.moon.bounceDecay),bounceLeft:p.bounceLeft-1,
-                life:1.2,split:0,hitIds:p.hitIds.slice()}));}
-          }
-          if(p.split>0){for(let k=0;k<p.split;++k){const a=this.rng.range(0,Math.PI*2);
-            this.addProj({x:e.x,y:e.y,vx:Math.cos(a)*p.projectileSpeed*0.7,vy:Math.sin(a)*p.projectileSpeed*0.7,
-              damage:p.damage*p.splitMul,radius:5,life:0.7,element:p.element});}p.split=0;}
+          p.hitIds.push(e.id);
+          // CE-T6 / BAL-C02「月蚀烙印」：命中留下 3 秒印记（移速 -20%、造成伤害 -15%）
+          if(p.moonEclipse){e.eclipseTimer=CFG.moon.eclipseDuration;e.eclipseDamage=p.damage;}
+          this.damageEnemy(e,p.damage,p.element,false);
           if(p.pierce>0)p.pierce--;else{done=true;break;}
         }
       }
@@ -1325,11 +1448,14 @@ class Game{
   damagePlayer(amount,source,environmental){
     const p=this.p;if(this.phase!=='Playing')return;
     if(!environmental&&p.invuln>0)return;
-    let dmg=environmental?amount:Math.max(1,amount*(1-p.armor-this.buffArmorAdd())*(1-p.lunarReduce));
+    // CORE-04 / I-20：角色闪避独立判定（上限 50%），防御线性减伤（上限 100 点）
+    if(!environmental&&this.rng.chance(Math.min(CFG.stats.playerDodgeCap,p.dodge||0)/100))return;
+    let dmg=environmental?amount:Math.max(1,amount/(1+Math.min(CFG.stats.playerDefenseCap,p.defense||0)/CFG.stats.defenseMitigationDivisor)*
+      Math.max(0.1,(1-p.armor-this.buffArmorAdd())*(1-p.lunarReduce)));
     p.hp-=dmg;if(!environmental)p.invuln=CFG.player.invuln;
     if(!environmental)this.texts.push({x:p.x,y:p.y-28,value:'-'+Math.round(dmg),crit:false,life:0.85,hurt:true});
     if(this.roomPhase==='EventActive'&&this.eventState)this.eventState.damageTaken+=dmg;
-    if(p.hp<=0){p.hp=0;this.phase='GameOver';this.deathCause='被'+source+'击败';this.onUi();}
+    if(p.hp<=0){p.hp=0;this.phase='GameOver';this.deathCause='被'+source+'击败';this.clearSave();this.onUi();}
   }
   updatePickups(dt){
     const p=this.p;
@@ -1353,49 +1479,80 @@ class Game{
     }
   }
   rollCards(bonus){
-    const c=CFG.upgrade;
+    const c=CFG.upgrade,S=CFG.stats,p=this.p,cards=[];
     const rollQ=()=>{
-      const u=this.rng.next()*100+(this.p.luck+this.buffLuckAdd())*c.luckBonus;
+      const u=this.rng.next()*100+(p.luck+this.buffLuckAdd())*c.luckBonus;
       if(u>=c.qualityEpic)return 3;if(u>=c.qualityElite)return 2;if(u>=c.qualityCommon)return 1;return 0;
     };
-    const statChoices=[];
-    // BAL-C05/C06：吸血单列、0.3× 权重、5 级前不入池、达 15% 上限后移除
-    const pool=STATS.filter(s=>s.id!=='luck'&&s.id!=='regen'&&s.id!=='lifesteal');
-    if(this.p.level>=c.lifestealMinLevel&&this.p.lifesteal<CFG.player.lifestealCap-1e-6&&
-       this.rng.chance(c.lifestealWeight*c.lifestealWeightUnit))pool.push(STATS.find(s=>s.id==='lifesteal'));
-    const avail=specialsForChar(this.p.character).filter(s=>
-      (s.id!=='LudwigBladeSize'||this.p.orbitSwords>0)&&
-      (s.branch<0||!this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id));
+    // CE-T4 / BAL-C01：角色流派卡按 1.5× 加权，选定分支后另一分支永不再刷新
+    const avail=specialsForChar(p.character).filter(s=>
+      (s.id!=='LudwigBladeSize'||p.orbitSwords>0)&&
+      (s.branch<0||!p.exclusiveBranch[s.branch]||p.exclusiveBranch[s.branch]===s.id));
     const spChance=this.specialChanceOverride>=0?this.specialChanceOverride:
-      (Object.keys(this.p.exclusiveBranch).length?c.specialChanceAfter:c.specialChance);
-    const offerSpecial=avail.length>0&&this.rng.chance(spChance);
-    const chosen=this.rng.shuffled(pool).slice(0,c.choices-(offerSpecial?1:0));
-    for(const s of chosen){
-      let qi=rollQ(),pct=0,flat=0,untiered=false;
-      if(s.special==='lifesteal'){qi=0;untiered=true;pct=this.rng.range(c.lifestealPctMin,c.lifestealPctMax);}
-      else if(s.special==='xpgain')pct=this.rng.range(c.xpGainMin,c.xpGainMax);
-      else{
-        const mins=[10,c.commonMax,c.eliteMax,c.epicMax],maxs=[c.commonMax,c.eliteMax,c.epicMax,c.pctMax];
-        pct=this.rng.range(mins[qi],maxs[qi]);
-      }
-      statChoices.push({stat:s.name,id:s.id,name:s.names[qi],pct,flat,quality:qi,untiered});
-    }
-    // 角色专属流派卡：选定一个分支后另一分支永不再刷新
-    const cards=[];
-    if(offerSpecial){
-      const sp=this.rng.pick(avail),qi=rollQ();
+      (Object.keys(p.exclusiveBranch).length?c.specialChanceAfter:c.specialChance);
+    if(avail.length&&this.rng.chance(spChance)){
+      const weights=avail.map(s=>s.branch>=0?c.branchWeight:c.specialStatWeight);
+      const si=this.rng.pickWeightedIndex(weights),sp=avail[si],qi=rollQ();
       let pct=0,flat=0;
       if(sp.id==='ReginaldStarCount')flat=qi>=2?2:1;
-      else if(sp.id==='LudwigOrbitSwords'||sp.id==='LudwigSwordWave')flat=qi+1;
-      else if(sp.id==='SunPillarCount'||sp.id==='MoonSplit')flat=1;
-      else if(sp.id==='MoonBounce')flat=CFG.moon.bounceMax;
-      else if(sp.id==='LudwigBladeSize')pct=this.rng.range(18+qi*6,24+qi*6);
       else if(sp.id==='ReginaldBlastRadius')pct=this.rng.range(10+qi*3,14+qi*3);
-      else pct=this.rng.range(20+qi*6,26+qi*6);
+      else if(sp.id==='LudwigBladeSize')pct=this.rng.range(18+qi*6,24+qi*6);
+      else if(sp.id==='SunPillarWidth')pct=this.rng.range(20+qi*6,26+qi*6);
+      else flat=1; // SunPillarCount / SwordStorm / OrbitFormation / MoonEclipse / MoonEcho
       cards.push({special:sp.id,stat:'✦ 角色流派',id:sp.id,name:sp.names[qi],pct,flat,quality:qi,
         desc:sp.effect(flat,pct)});
     }
-    this.cardChoices=cards.concat(statChoices);
+    const statIsMaxed=s=>{
+      switch(s.id){
+        case 'lifesteal':return p.lifesteal>=CFG.player.lifestealCap-1e-6;
+        case 'defense':return p.defense>=S.playerDefenseCap-1e-6;
+        case 'dodge':return p.dodge>=S.playerDodgeCap-1e-6;
+        case 'critChance':return p.critChance>=CFG.player.critCap-1e-6;
+        case 'moveSpeed':return p.moveSpeed>=CFG.player.speedCap-1e-6;
+        case 'attackRange':return p.attackRange>=CFG.player.rangeCap-1e-6;
+        case 'cooldownReduction':return p.attackInterval<=CFG.player.minAttackInterval+1e-6;
+        case 'xpGain':return p.xpMultiplier>=CFG.player.xpMultiplierCap-1e-6;
+        default:return false;
+      }
+    };
+    const statWeight=s=>{
+      if(s.id==='defense')return c.defenseWeight;
+      if(s.id==='dodge')return c.dodgeWeight;
+      if(s.id==='regen'||s.special==='xpgain')return c.specialStatWeight;
+      if(s.id==='luck')return c.luckWeight;
+      if(s.special==='lifesteal')return c.lifestealWeight;
+      return c.baseWeight;
+    };
+    const pool=[],weights=[];
+    for(const s of STATS){
+      if(s.special==='lifesteal'||s.id==='pickupRadius')continue; // 吸血单列 / 遗留属性不入池
+      const w=statWeight(s);
+      if(w<=0||statIsMaxed(s))continue;
+      pool.push(s);weights.push(w);
+    }
+    // BAL-C05/C06：吸血单列、0.3× 权重、5 级前不入池、达 15% 上限后移除
+    const ls=STATS.find(s=>s.id==='lifesteal');
+    if(p.level>=c.lifestealMinLevel&&!statIsMaxed(ls)&&
+       this.rng.chance(c.lifestealWeight*c.lifestealWeightUnit)){
+      pool.push(ls);weights.push(c.lifestealWeight);
+    }
+    const statSlots=c.choices-(cards.length?1:0);
+    for(let k=0;k<statSlots&&pool.length;++k){
+      const idx=this.rng.pickWeightedIndex(weights);
+      if(idx<0)break;
+      const s=pool[idx];pool.splice(idx,1);weights.splice(idx,1);
+      let qi=rollQ(),pct=0,flat=0,untiered=false;
+      if(s.special==='lifesteal'){qi=0;untiered=true;pct=this.rng.range(c.lifestealPctMin,c.lifestealPctMax);}
+      else if(s.special==='defense'){flat=this.rng.int(S.defenseCard[qi][0],S.defenseCard[qi][1]);}
+      else if(s.special==='dodge'){pct=this.rng.range(S.dodgeCardPct[qi][0],S.dodgeCardPct[qi][1]);}
+      else if(s.id==='luck'||s.id==='regen'){flat=qi+1;}
+      else if(s.special==='xpgain'){
+        const lo=c.xpGainPctMin+qi*2.25;pct=this.rng.range(lo,Math.min(c.xpGainPctMax,lo+2.25));
+      }else if(s.id==='baseDamage'||s.id==='skillDamage'){pct=c.damageCardPctByQuality[qi];}
+      else{pct=c.baseCardPctByQuality[qi];}
+      cards.push({stat:s.name,id:s.id,name:s.names[qi],pct,flat,quality:qi,untiered});
+    }
+    this.cardChoices=cards;
     this.upgradeBonus=bonus;
   }
   chooseCard(i){
@@ -1412,13 +1569,25 @@ class Game{
             p.starBlastDamageMul=CFG.char.reginaldMeteorBaseDamageMul;}
           p.starBlastRadius=Math.min(CFG.char.reginaldMeteorRadiusCap,p.starBlastRadius*factor);
           p.starBlastDamageMul+=d.pct/200;break;
-        case 'LudwigOrbitSwords':p.orbitSwords=Math.min(16,p.orbitSwords+d.flat);break;
-        case 'LudwigSwordWave':p.swordWaveCount=Math.min(8,p.swordWaveCount+d.flat);break;
+        // CE-T6 / BAL-C02 / SOL-13：剑刃风暴（宽度/伤害每级 +10%，攻速 -15%）
+        case 'SwordStorm':
+          if(p.swordStormLevel===0)p.attackInterval/=CFG.sword.stormSpeedMul;
+          p.swordStormLevel++;p.swordWaveCount=p.swordStormLevel;
+          p.stormWidthMul*=1+CFG.sword.stormWidthStep;break;
+        // CE-T6 / BAL-C02 / SOL-13：环绕剑阵（初次 4 把、范围 +25%，每级 +1 把与 +5% 大小）
+        case 'OrbitFormation':
+          if(p.orbitSwords===0){p.orbitSwords=CFG.sword.orbitInitialCount;
+            p.orbitBladeSize=CFG.sword.orbitInitialScale;}
+          else{p.orbitSwords+=CFG.sword.orbitCountPerLevel;
+            p.orbitBladeSize+=CFG.sword.orbitSizePerLevel;}
+          p.orbitFormationLevel++;break;
         case 'LudwigBladeSize':p.orbitBladeSize*=factor;break;
         case 'SunPillarWidth':p.sunPillarWidth*=factor;p.solarDamage+=d.pct/100;break;
         case 'SunPillarCount':p.sunPillarCount=Math.min(5,p.sunPillarCount+d.flat);break;
-        case 'MoonBounce':p.moonBounceMax=CFG.moon.bounceMax;break;
-        case 'MoonSplit':p.moonSplitCount=CFG.moon.splitCount;break;
+        case 'MoonEclipse':p.moonEclipseUnlocked=true;break;
+        case 'MoonEcho':
+          p.moonEchoStacks=Math.min(CFG.moon.echoMaxStacks,p.moonEchoStacks+1);
+          p.moonEchoRangeMul=1+CFG.moon.echoRangeStep*p.moonEchoStacks;break;
       }
       p.cardHistory.unshift(d.name+'('+(d.untiered?'特殊':QUALITY[d.quality])+')');
     }else{
@@ -1437,6 +1606,8 @@ class Game{
         }
         case 'lifesteal':p.lifesteal=Math.min(CFG.player.lifestealCap,p.lifesteal+d.pct/100);break;
         case 'regen':p.regen+=d.flat;break;
+        case 'defense':p.defense=Math.min(CFG.stats.playerDefenseCap,p.defense+d.flat);break;
+        case 'dodge':p.dodge=Math.min(CFG.stats.playerDodgeCap,p.dodge+d.pct);break;
         case 'maxHp':{const old=p.maxHp;p.maxHp*=factor;p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-old));break;}
         case 'xpGain':p.xpMultiplier=Math.min(CFG.player.xpMultiplierCap,p.xpMultiplier*factor);break;
       }
@@ -1733,7 +1904,7 @@ class Game{
   save(){
     // CHG-02/03 / FR-29：结算页与无尽态按 S 或其他操作均不得重建快照
     if(this.phase==='GameOver'||this.endlessMode)return false;
-    const data={v:1,seed:this.seed,theme:this.theme,elapsed:this.elapsed,p:this.p,
+    const data={schemaVersion:CFG.save.schemaVersion,v:1,seed:this.seed,theme:this.theme,elapsed:this.elapsed,p:this.p,
       floor:this.floor,roomInFloor:this.roomInFloor,roomKind:this.roomKind,roomPhase:this.roomPhase,
       roomTime:this.roomTime,roomDuration:this.roomDuration,event:this.event,eventState:this.eventState,
       eventSuccess:this.eventSuccess,eventFailed:this.eventFailed,eventsPerFloor:this.eventsPerFloor,
@@ -1742,38 +1913,77 @@ class Game{
       bossIdsUsed:this.bossIdsUsed,bossDecision:this.bossDecision,endlessMode:this.endlessMode,
       eventZone:this.eventZone,mushrooms:this.mushrooms,swarmActive:this.swarmActive,
       swarmRemaining:this.swarmRemaining,eventOfferTimer:this.eventOfferTimer,
-      nextEventTimer:this.nextEventTimer};
+      nextEventTimer:this.nextEventTimer,
+      growthPeriodTimer:this.growthPeriodTimer,growthKillsInPeriod:this.killsInPeriod,
+      growthRateMul:this.growthRateMul,endlessBossCount:this.endlessBossCount};
     try{localStorage.setItem('rogue_star_snapshot',JSON.stringify(data));return true;}catch(e){return false;}
   }
-  load(){
-    try{const raw=localStorage.getItem('rogue_star_snapshot');if(!raw)return false;
-      const d=JSON.parse(raw);if(!d||d.v!==1)return false;
-      this.start(d.character||'Reginald',d.theme||'Open',d.seed||1,d.p.attackType||'Ranged');
-      Object.assign(this.p,d.p); // CORE-01：可选回血窗口字段安全回退
-      if(this.p.healInSecond===undefined)this.p.healInSecond=0;
-      if(this.p.healSecondTimer===undefined)this.p.healSecondTimer=0;
-      this.p.x=d.playerPos?d.playerPos.x:this.room.w/2;
-      this.p.y=d.playerPos?d.playerPos.y:this.room.h/2;
-      this.floor=d.floor;this.roomInFloor=d.roomInFloor;this.enterRoom(d.floor,d.roomInFloor,d.roomKind);
-      // 兼容旧存档中的清场选门阶段，统一回到单地图战斗
-      this.roomPhase=(d.roomPhase==='PortalSelect'||d.roomPhase==='BonusUpgrade')?'Combat':d.roomPhase;
-      this.roomTime=d.roomTime;this.roomDuration=d.roomDuration;
-      this.event=d.event;this.eventState=d.eventState;this.eventSuccess=d.eventSuccess;this.eventFailed=d.eventFailed;
-      this.eventsPerFloor=d.eventsPerFloor||{};this.kills=d.kills||0;this.damageDealt=d.damageDealt||0;
-      this.stats=d.stats||{eventsDone:0,bonusUpgrades:0,conflicts:0};this.elapsed=d.elapsed||0;
-      this.activeTime=d.activeTime||0;this.bossClock=d.bossClock!==undefined?d.bossClock:this.activeTime;
-      this.stage=d.stage||1;this.timelineBosses=d.timelineBosses||0;
-      this.bossIdsUsed=d.bossIdsUsed||[];this.bossDecision=!!d.bossDecision;this.endlessMode=!!d.endlessMode;
-      this.eventZone=d.eventZone||null;this.mushrooms=d.mushrooms||[];
-      this.eventOfferTimer=d.eventOfferTimer||0;
-      this.nextEventTimer=d.nextEventTimer||this.rng.range(CFG.event.firstDelayMin,CFG.event.firstDelayMax);
-      this.swarmActive=!!d.swarmActive;this.swarmRemaining=d.swarmRemaining||0;
-      this.p.x=d.playerPos.x;this.p.y=d.playerPos.y;
-      if(this.event&&this.event.kind==='BossHunt'&&this.roomPhase==='EventActive')this.spawnInMapBoss();
-      return true;
-    }catch(e){return false;}
+  // CE-T11 / SOL-09 / CORE-01：白名单 + 范围校验，失败保留原文件并发 snapshotUnavailable
+  validateSnapshot(d){
+    if(!d||typeof d!=='object'||d.schemaVersion!==CFG.save.schemaVersion||d.v!==1)return false;
+    if(!d.p||typeof d.p!=='object')return false;
+    if(!CHARACTERS.some(c=>c.id===d.p.character))return false;
+    if(!THEMES.some(t=>t.id===d.theme))return false;
+    if(!['Ranged','Melee'].includes(d.p.attackType))return false;
+    if(!Number.isFinite(d.seed)||d.seed<1)return false;
+    if(!Number.isFinite(d.activeTime)||d.activeTime<0)return false;
+    if(!Number.isFinite(d.bossClock)||d.bossClock<0)return false;
+    if(!Number.isInteger(d.stage)||d.stage<1||d.stage>1000)return false;
+    if(!Number.isInteger(d.timelineBosses)||d.timelineBosses<0||d.timelineBosses>10)return false;
+    if(!Number.isFinite(d.p.maxHp)||d.p.maxHp<=0||d.p.maxHp>1e9)return false;
+    if(!Number.isFinite(d.p.hp)||d.p.hp<0||d.p.hp>d.p.maxHp+1e-6)return false;
+    if(!Number.isInteger(d.p.level)||d.p.level<1||d.p.level>10000)return false;
+    return true;
   }
-  clearSave(){try{localStorage.removeItem('rogue_star_snapshot');}catch(e){}}
+  load(){
+    const key='rogue_star_snapshot';
+    let raw=null;
+    try{raw=localStorage.getItem(key);}catch(e){return false;}
+    if(!raw)return false;
+    let d=null;
+    try{d=JSON.parse(raw);}catch(e){d=null;}
+    if(!this.validateSnapshot(d)){
+      // SOL-09：拒绝加载并保留原文件不覆盖，同时发 I-55 信号并开始新局
+      this._suppressClearSave=true;
+      try{this.start('Reginald','Open',1,'Ranged');}finally{this._suppressClearSave=false;}
+      this.onSnapshotUnavailable();
+      return false;
+    }
+    this.start(d.p.character,d.theme,d.seed,d.p.attackType);
+    Object.assign(this.p,d.p); // CORE-01：可选字段安全回退
+    if(this.p.healInSecond===undefined)this.p.healInSecond=0;
+    if(this.p.healSecondTimer===undefined)this.p.healSecondTimer=0;
+    if(this.p.defense===undefined)this.p.defense=0;
+    if(this.p.dodge===undefined)this.p.dodge=0;
+    if(this.p.swordStormLevel===undefined)this.p.swordStormLevel=0;
+    if(this.p.orbitFormationLevel===undefined)this.p.orbitFormationLevel=0;
+    if(this.p.moonEclipseUnlocked===undefined)this.p.moonEclipseUnlocked=false;
+    if(this.p.moonEchoStacks===undefined)this.p.moonEchoStacks=0;
+    if(this.p.moonEchoRangeMul===undefined)this.p.moonEchoRangeMul=1;
+    this.p.x=d.playerPos?d.playerPos.x:this.room.w/2;
+    this.p.y=d.playerPos?d.playerPos.y:this.room.h/2;
+    this.floor=d.floor;this.roomInFloor=d.roomInFloor;this.enterRoom(d.floor,d.roomInFloor,d.roomKind);
+    // 兼容旧存档中的清场选门阶段，统一回到单地图战斗
+    this.roomPhase=(d.roomPhase==='PortalSelect'||d.roomPhase==='BonusUpgrade')?'Combat':d.roomPhase;
+    this.roomTime=d.roomTime;this.roomDuration=d.roomDuration;
+    this.event=d.event;this.eventState=d.eventState;this.eventSuccess=d.eventSuccess;this.eventFailed=d.eventFailed;
+    this.eventsPerFloor=d.eventsPerFloor||{};this.kills=d.kills||0;this.damageDealt=d.damageDealt||0;
+    this.stats=d.stats||{eventsDone:0,bonusUpgrades:0,conflicts:0};this.elapsed=d.elapsed||0;
+    this.activeTime=d.activeTime||0;this.bossClock=d.bossClock!==undefined?d.bossClock:this.activeTime;
+    this.growthPeriodTimer=d.growthPeriodTimer||0;this.killsInPeriod=d.growthKillsInPeriod||0;
+    this.growthRateMul=Number.isFinite(d.growthRateMul)?d.growthRateMul:1;
+    this.endlessBossCount=d.endlessBossCount||0;
+    this.stage=d.stage||1;this.timelineBosses=d.timelineBosses||0;
+    this.bossIdsUsed=d.bossIdsUsed||[];this.bossDecision=!!d.bossDecision;this.endlessMode=!!d.endlessMode;
+    this.eventZone=d.eventZone||null;this.mushrooms=d.mushrooms||[];
+    this.eventOfferTimer=d.eventOfferTimer||0;
+    this.nextEventTimer=d.nextEventTimer||this.rng.range(CFG.event.firstDelayMin,CFG.event.firstDelayMax);
+    this.swarmActive=!!d.swarmActive;this.swarmRemaining=d.swarmRemaining||0;
+    this.p.x=d.playerPos.x;this.p.y=d.playerPos.y;
+    if(this.event&&this.event.kind==='BossHunt'&&this.roomPhase==='EventActive')this.spawnInMapBoss();
+    return true;
+  }
+  clearSave(){if(this._suppressClearSave)return;try{localStorage.removeItem('rogue_star_snapshot');}catch(e){}}
 
   /* ================= 渲染 ================= */
   draw(ctx,vw,vh){
@@ -3012,12 +3222,15 @@ class Game{
       let y=by+bh+4;
       const cd=this.nextBossCountdown(),mm=String(Math.floor(this.activeTime/60)).padStart(2,'0'),
         ss=String(Math.floor(this.activeTime%60)).padStart(2,'0');
+      const bm=String(Math.floor(this.bossClock/60)).padStart(2,'0'),
+        bs=String(Math.floor(this.bossClock%60)).padStart(2,'0');
       const cdTxt=cd<0?'全部登场':String(Math.floor(cd/60)).padStart(2,'0')+':'+String(Math.floor(cd%60)).padStart(2,'0');
       ctx.fillStyle='rgba(255,253,255,.78)';ctx.strokeStyle='rgba(170,130,235,.5)';ctx.lineWidth=1;
-      roundRect(ctx,bx,y,150,18,6);ctx.fill();ctx.stroke();
+      roundRect(ctx,bx,y,150,36,6);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 9px sans-serif';
-      ctx.fillText('第'+this.stage+'关 '+mm+':'+ss+' · 下位 '+cdTxt,bx+6,y+9);
-      y+=22;
+      ctx.fillText('第'+this.stage+'关 实际 '+mm+':'+ss,bx+6,y+10);
+      ctx.fillText('刷新 '+bm+':'+bs+(this.hasBoss()?' 暂停':' · 下位 '+cdTxt),bx+6,y+26);
+      y+=40;
       let zoneHint='',zoneColor='#1e78be';
       if(this.inLava){zoneHint='⚠ 岩浆灼烧';zoneColor='#b93020';}
       else if(p.starBuff>0){zoneHint='✦ 星辉赐福';zoneColor='#c48414';}
@@ -3099,24 +3312,30 @@ class Game{
     {
       const cd=this.nextBossCountdown(),mm=String(Math.floor(this.activeTime/60)).padStart(2,'0'),
         ss=String(Math.floor(this.activeTime%60)).padStart(2,'0');
+      const bm=String(Math.floor(this.bossClock/60)).padStart(2,'0'),
+        bs=String(Math.floor(this.bossClock%60)).padStart(2,'0');
       const cdTxt=cd<0?'首领已全部登场':'下位首领 '+String(Math.floor(cd/60)).padStart(2,'0')+':'+String(Math.floor(cd%60)).padStart(2,'0');
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#aa82eb';ctx.lineWidth=1.5;
-      roundRect(ctx,bx,badgeY,mobile?bw:300,26,8);ctx.fill();ctx.stroke();
+      roundRect(ctx,bx,badgeY,mobile?bw:300,44,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold '+(mobile?10:11)+'px sans-serif';
-      ctx.fillText('第 '+this.stage+' 关 · '+mm+':'+ss+' · '+cdTxt,bx+8,badgeY+13);
+      ctx.fillText('第 '+this.stage+' 关 · 实际游戏时间 '+mm+':'+ss,bx+8,badgeY+14);
+      ctx.fillText('首领刷新时间 '+bm+':'+bs+(this.hasBoss()?'（暂停）':' · '+cdTxt),bx+8,badgeY+32);
     }
     if(!mobile){
-      const sy=badgeY+32;
+      const sy=badgeY+50;
       const elTxt=p.elements.length?p.elements.join('/'):'未融合';
       const info='伤害 '+Math.round(this.outgoingDamage())+' · 暴击 '+Math.round(p.critChance*100)+'% · 间隔 '+this.attackInterval().toFixed(2)+'s · '+elTxt;
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='rgba(166,146,220,.75)';ctx.lineWidth=1.5;
       roundRect(ctx,bx,sy,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText(info,bx+8,sy+13);
-      // BAL-C07 / FR-33：面板显示当前吸血比例与每秒回血上限
-      const healInfo='吸血 '+(p.lifesteal*100).toFixed(1)+'% · 每秒回血上限 '+this.healPerSecCap().toFixed(1)+'/秒';
+      // CHG-06 / BAL-C07：防御/闪避上限与吸血/每秒回血上限
+      const defInfo='防御 '+Math.round(p.defense||0)+'/100 · 闪避 '+(p.dodge||0).toFixed(1)+'/50%';
       roundRect(ctx,bx,sy+30,300,26,8);ctx.fill();ctx.stroke();
-      ctx.fillText(healInfo,bx+8,sy+43);
+      ctx.fillText(defInfo,bx+8,sy+43);
+      const healInfo='吸血 '+(p.lifesteal*100).toFixed(1)+'% · 每秒回血上限 '+this.healPerSecCap().toFixed(1)+'/秒';
+      roundRect(ctx,bx,sy+60,300,26,8);ctx.fill();ctx.stroke();
+      ctx.fillText(healInfo,bx+8,sy+73);
     }
     // 任务卡：桌面右上角，移动端紧凑置于状态栏下方
     const title=this.taskTitle(),prog=this.taskProgress();
@@ -3257,6 +3476,7 @@ function formatStat(id,v){
     case 'cooldownReduction':return G.attackInterval().toFixed(2)+'s';
     case 'regen':return v.toFixed(0)+'/秒';
     case 'xpGain':return 'x'+v.toFixed(2);
+    case 'dodge':return v.toFixed(1)+'%';
     default:return v.toFixed(1);
   }
 }
@@ -3311,6 +3531,8 @@ function refreshUi(){
   }else hideOverlays();
 }
 G.onUi=refreshUi;
+// CE-T11 / I-55：快照不可用提示；CE-T10 / I-54：边缘标记仅作数据源，不主动弹出覆盖
+G.onSnapshotUnavailable=()=>{if(typeof alert==='function')alert('快照不可用，已开始新局');};
 
 /* 输入 */
 function inputVector(){

@@ -1,7 +1,7 @@
-﻿{
-    "desktop": "RogueQt-v1.0.19.exe",
+{
+    "desktop": "RogueQt-v1.0.20.exe",
     "web": "index.html",
-    "version": "v1.0.19",
+    "version": "v1.0.20",
     "updated": "2026-12-28",
-    "notes": "增量更新，详见提交记录"
+    "notes": "API v1.2.0 契约包：双时间/成长窗口/全局首领历史/边缘标记/新流派/吸血平衡；战斗覆盖无异常"
 }
