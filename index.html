@@ -186,7 +186,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.18</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.19</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -250,7 +250,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.18';
+const VERSION='v1.0.19';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
 const SPRITE_FILES=['bee','boar','child','crab','darkdragon','frog','ghost','imp','jellyfish',
   'lavagolem','lotusvine','mushroom','ranged','skeletonking','slime','snowmage','splitter','stormcloud'];
@@ -261,7 +261,7 @@ const CFG={
   game:{roomSecondsMin:45,roomSecondsMax:75},
   player:{baseHp:100,moveSpeed:180,autoAttackInterval:0.45,baseDamage:100,skillDamage:50,
     damageSkillMul:0.75,damageBaseMul:50,damageToEnemyScale:0.016,critChance:0.08,critDamageMul:1.5,
-    luck:0,regen:0,lifestealCap:0.30,xpMultiplierCap:5.0,attackRangeMelee:100,attackRangeRanged:340,
+    luck:0,regen:0,lifestealCap:0.15,healPerSecCapRatio:0.02,xpMultiplierCap:5.0,attackRangeMelee:100,attackRangeRanged:340,
     projectileSpeed:460,projectileRadius:7,xpBase:100,xpLinear:14,xpQuad:4,pickupRadius:80,
     invuln:0.5,dodgeDistance:110,dodgeCooldown:3,dodgeInvuln:0.3,levelHeal:8,radius:16,meleeArcDeg:130,barrageSpreadDeg:14,
     minAttackInterval:0.08,xpChild:4,xpRanged:8,xpCharger:12,xpSplitter:16,xpEliteMul:2.5,sunRange:210,sunPulseRadius:190,
@@ -289,7 +289,7 @@ const CFG={
     hpGrowth:0.012,dmgGrowth:0.004,spdGrowth:0.0015,growthCap:3.0,endlessGrowthCap:0,radius:15,eliteHpMul:2.5,eliteDmgMul:1.5,
     rangedRange:430,rangedKeepDistance:230},
   upgrade:{pctMin:10,pctMax:50,commonMax:20,eliteMax:30,epicMax:40,qualityCommon:68,qualityElite:88,
-    qualityEpic:97,luckBonus:0.35,lifestealChance:0.08,lifestealMin:1,lifestealMax:5,
+    qualityEpic:97,luckBonus:0.35,lifestealWeight:0.3,lifestealWeightUnit:0.1,lifestealMinLevel:5,lifestealPctMin:1,lifestealPctMax:3,
     specialChance:0.55,specialChanceAfter:0.35,
     xpGainMin:1,xpGainMax:20,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
   element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25,
@@ -451,6 +451,7 @@ class Game{
     this.eventZone=null;this.mushrooms=[];this.swarmActive=false;this.swarmRemaining=0;this.swarmTimer=0;
     this.nextEventTimer=0;this.eventOfferTimer=0;}
   start(charId,theme,seed,atkType){
+    this.clearSave(); // CHG-02/03 / FR-29：开局即清除旧快照
     const c=CFG.player,ch=CHARACTERS.find(x=>x.id===charId)||CHARACTERS[0];
     this.seed=(seed>>>0)||1;this.rng.setSeed(this.seed);this.theme=theme;
     this.p={x:0,y:0,facing:{x:1,y:0},moveDir:{x:0,y:0},hp:c.baseHp,maxHp:c.baseHp,
@@ -459,6 +460,7 @@ class Game{
       attackRange:atkType==='Melee'?c.attackRangeMelee:c.attackRangeRanged,cooldownReduction:0,
       attackInterval:c.autoAttackInterval,attackTimer:0,invuln:0,pickupRadius:c.pickupRadius,
       projectileSpeed:c.projectileSpeed,projectileRadius:c.projectileRadius,dodgeCd:0,lifesteal:0,
+      healInSecond:0,healSecondTimer:0, // BAL-C07/C08：与每秒回血共用的 2%/秒回血窗口
       armor:0,magnetChance:0,solarDamage:0,lunarDamage:0,lunarReduce:0,swordRamp:0,swordRampStep:0,swordRampMax:0,
       starCount:1,starBlastRadius:CFG.char.reginaldStarBlastRadius,starBlastDamageMul:0,starDamageMul:CFG.char.reginaldStarDamageMul,
       swordWaveCount:0,orbitSwords:0,orbitAngle:0,orbitTick:0,orbitBladeSize:1,waveCharge:0,
@@ -700,6 +702,7 @@ class Game{
   }
   decideBossEndless(){
     if(!this.bossDecision||this.timelineBosses<CFG.timeline.stageCount)return;
+    this.clearSave(); // CHG-03 / FR-29：进入无尽立即删档且不保留
     this.bossDecision=false;this.endlessMode=true;this.stage++;this.boss=null;
     this.phase='Playing';this.roomPhase='Combat';this.roomTime=0;
     this.roomDuration=this.rng.range(CFG.game.roomSecondsMin,CFG.game.roomSecondsMax);
@@ -787,11 +790,26 @@ class Game{
     if(this.projectiles.length>520)this.projectiles.splice(0,this.projectiles.length-520);
     this.checkClear();
   }
+  // BAL-C07/C08（FR-33）：吸血与每秒回血共用 2% 最大生命/秒上限
+  healPerSecCap(){return CFG.player.healPerSecCapRatio*this.p.maxHp;}
+  updateHealWindow(dt){
+    this.p.healSecondTimer+=dt;
+    if(this.p.healSecondTimer>=1){this.p.healSecondTimer-=1;this.p.healInSecond=0;}
+  }
+  applyHealing(amount){
+    if(!(amount>0))return 0;
+    const allowed=Math.max(0,this.healPerSecCap()-this.p.healInSecond);
+    const actual=Math.min(amount,allowed);
+    this.p.hp=Math.min(this.p.maxHp,this.p.hp+actual);
+    this.p.healInSecond+=actual;
+    return actual;
+  }
   updatePlayer(dt,input){
     const c=CFG.player,p=this.p,A=CFG.arena;
     p.invuln=Math.max(0,p.invuln-dt);p.dodgeCd=Math.max(0,p.dodgeCd-dt);
     p.starBuff=Math.max(0,p.starBuff-dt);p.starCd=Math.max(0,p.starCd-dt);
-    if(p.regen>0)p.hp=Math.min(p.maxHp,p.hp+p.regen*dt);
+    this.updateHealWindow(dt);
+    if(p.regen>0)this.applyHealing(p.regen*dt);
     if(p.buff){p.buff.timer-=dt;if(p.buff.timer<=0)p.buff=null;}
     const len=Math.hypot(input.x,input.y);
     const dir=len>0.001?{x:input.x/len,y:input.y/len}:{x:0,y:0};
@@ -1110,7 +1128,7 @@ class Game{
   onKill(e,actual){
     this.kills++;
     if(this.roomPhase==='EventActive'&&this.eventState)this.eventState.kills++;
-    if(this.p.lifesteal>0)this.p.hp=Math.min(this.p.maxHp,this.p.hp+(actual||0)*this.p.lifesteal);
+    if(this.p.lifesteal>0)this.applyHealing((actual||0)*this.p.lifesteal); // BAL-C07 / FR-33
     if(this.p.magnetChance>0&&this.rng.chance(this.p.magnetChance))this.grantXp(this.xpForEnemy(e));
     else this.pickups.push({x:e.x,y:e.y,xp:this.xpForEnemy(e)});
     if(e.elite&&this.rng.chance(CFG.item.dropChanceElite)){
@@ -1341,8 +1359,10 @@ class Game{
       if(u>=c.qualityEpic)return 3;if(u>=c.qualityElite)return 2;if(u>=c.qualityCommon)return 1;return 0;
     };
     const statChoices=[];
-    const pool=STATS.filter(s=>s.id!=='luck'&&s.id!=='regen');
-    if(this.rng.chance(c.lifestealChance))pool.push(STATS.find(s=>s.id==='lifesteal'));
+    // BAL-C05/C06：吸血单列、0.3× 权重、5 级前不入池、达 15% 上限后移除
+    const pool=STATS.filter(s=>s.id!=='luck'&&s.id!=='regen'&&s.id!=='lifesteal');
+    if(this.p.level>=c.lifestealMinLevel&&this.p.lifesteal<CFG.player.lifestealCap-1e-6&&
+       this.rng.chance(c.lifestealWeight*c.lifestealWeightUnit))pool.push(STATS.find(s=>s.id==='lifesteal'));
     const avail=specialsForChar(this.p.character).filter(s=>
       (s.id!=='LudwigBladeSize'||this.p.orbitSwords>0)&&
       (s.branch<0||!this.p.exclusiveBranch[s.branch]||this.p.exclusiveBranch[s.branch]===s.id));
@@ -1352,7 +1372,7 @@ class Game{
     const chosen=this.rng.shuffled(pool).slice(0,c.choices-(offerSpecial?1:0));
     for(const s of chosen){
       let qi=rollQ(),pct=0,flat=0,untiered=false;
-      if(s.special==='lifesteal'){qi=0;untiered=true;pct=this.rng.range(c.lifestealMin,c.lifestealMax);}
+      if(s.special==='lifesteal'){qi=0;untiered=true;pct=this.rng.range(c.lifestealPctMin,c.lifestealPctMax);}
       else if(s.special==='xpgain')pct=this.rng.range(c.xpGainMin,c.xpGainMax);
       else{
         const mins=[10,c.commonMax,c.eliteMax,c.epicMax],maxs=[c.commonMax,c.eliteMax,c.epicMax,c.pctMax];
@@ -1711,6 +1731,8 @@ class Game{
     return '';
   }
   save(){
+    // CHG-02/03 / FR-29：结算页与无尽态按 S 或其他操作均不得重建快照
+    if(this.phase==='GameOver'||this.endlessMode)return false;
     const data={v:1,seed:this.seed,theme:this.theme,elapsed:this.elapsed,p:this.p,
       floor:this.floor,roomInFloor:this.roomInFloor,roomKind:this.roomKind,roomPhase:this.roomPhase,
       roomTime:this.roomTime,roomDuration:this.roomDuration,event:this.event,eventState:this.eventState,
@@ -1727,7 +1749,10 @@ class Game{
     try{const raw=localStorage.getItem('rogue_star_snapshot');if(!raw)return false;
       const d=JSON.parse(raw);if(!d||d.v!==1)return false;
       this.start(d.character||'Reginald',d.theme||'Open',d.seed||1,d.p.attackType||'Ranged');
-      Object.assign(this.p,d.p);this.p.x=d.playerPos?d.playerPos.x:this.room.w/2;
+      Object.assign(this.p,d.p); // CORE-01：可选回血窗口字段安全回退
+      if(this.p.healInSecond===undefined)this.p.healInSecond=0;
+      if(this.p.healSecondTimer===undefined)this.p.healSecondTimer=0;
+      this.p.x=d.playerPos?d.playerPos.x:this.room.w/2;
       this.p.y=d.playerPos?d.playerPos.y:this.room.h/2;
       this.floor=d.floor;this.roomInFloor=d.roomInFloor;this.enterRoom(d.floor,d.roomInFloor,d.roomKind);
       // 兼容旧存档中的清场选门阶段，统一回到单地图战斗
@@ -3088,6 +3113,10 @@ class Game{
       roundRect(ctx,bx,sy,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText(info,bx+8,sy+13);
+      // BAL-C07 / FR-33：面板显示当前吸血比例与每秒回血上限
+      const healInfo='吸血 '+(p.lifesteal*100).toFixed(1)+'% · 每秒回血上限 '+this.healPerSecCap().toFixed(1)+'/秒';
+      roundRect(ctx,bx,sy+30,300,26,8);ctx.fill();ctx.stroke();
+      ctx.fillText(healInfo,bx+8,sy+43);
     }
     // 任务卡：桌面右上角，移动端紧凑置于状态栏下方
     const title=this.taskTitle(),prog=this.taskProgress();
