@@ -203,7 +203,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.21</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.22</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -267,7 +267,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.21';
+const VERSION='v1.0.22';
 // CE-T1 / SOL-01 / ARC-01：SRS 基线指纹（与桌面端 CFG::srsBaselineFingerprint 保持一致）
 const SRS_BASELINE_FINGERPRINT='SRS-v1.0.17-SOL-01-3600x2400-6skills';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
@@ -520,7 +520,8 @@ function resolveElementVisual(elem){
     return {primaryColor:pal.primary,secondaryColor:pal.secondary,effects:fx.slice(),
       alpha:0.40,priority:top,keys:active};
   }
-  return {primaryColor:'#FFC93C',secondaryColor:'#A855F7',effects:[],alpha:0,priority:'None',keys:[]};
+  // 无附着与桌面 ElementVisualResolver 保持一致：空色值、空 effects、优先级 None
+  return {primaryColor:'',secondaryColor:'',effects:[],alpha:0,priority:'None',keys:[]};
 }
 // I-60 / ISS-01：固定绘制层级，地形/区域层永在最底，HUD 与边缘标记永在顶层
 const DRAW_ORDER=[
@@ -669,6 +670,7 @@ class Game{
 
   /* 房间与障碍（含连通性校验） */
   enterRoom(floor,room,kind){
+    // DEL-01~04 / RISK-03：kind 仅作旧快照兼容读入，不驱动精英房分支；所有房间统一单地图持续战斗
     this.floor=floor;this.roomInFloor=room;this.roomKind=kind;
     this.room=this.makeRoom();
     this.p.x=this.room.w/2;this.p.y=this.room.h/2;this.p.facing={x:1,y:0};this.p.moveDir={x:0,y:0};this.p.attackTimer=0;
@@ -680,9 +682,6 @@ class Game{
     this.minigame=null;this.boss=null;this.event=null;this.eventState=null;
     this.eventZone=null;this.mushrooms=[];this.eventOfferTimer=0;
     this.roomDuration=this.rng.range(45,75);
-    if(kind==='Elite'){
-      const sp=this.spawnPoint();if(sp)this.enemies.push(this.createEnemy('Charger',sp,true));
-    }
     this.spawnBonuses();this.onUi();
   }
   makeRoom(){
@@ -766,7 +765,8 @@ class Game{
   spawnBonuses(){
     const n=this.rng.int(CFG.item.perRoomMin,CFG.item.perRoomMax);
     for(let i=0;i<n;++i)this.items.push({pos:this.randomSpot(140),kind:this.rng.chance(0.5)?'Magnet':'Heal',life:CFG.item.life});
-    this.shrines.push({pos:this.randomSpot(220),kind:this.roomKind==='Elite'?'Temple':'Chest',opened:false});
+    // SYNC-01 / KEEP-02 A：常规房间仅生成宝箱；神庙改由「精英猎杀事件进行中」动态生成
+    this.shrines.push({pos:this.randomSpot(220),kind:'Chest',opened:false});
   }
   spawnMiniGame(preset){
     const kind=preset||(this.rng.chance(0.5)?'PushOrb':'Braziers');
@@ -1802,8 +1802,14 @@ class Game{
   updateShrines(){
     for(const sh of this.shrines){
       if(sh.opened||dist(sh.pos,this.p)>32)continue;
-      sh.opened=true;this.grantRelic();this.grantScroll(this.rng.pick(SCROLLS).kind);
-      this.p.itemLog.unshift((sh.kind==='Temple'?'神庙':'宝箱')+' · 遗物 + 卷轴');
+      sh.opened=true;
+      // SYNC-01 / KEEP-02 A：仅神庙（精英猎杀事件进行中）产出 8 种遗物之一；宝箱仅卷轴与补给
+      const isTemple=sh.kind==='Temple';
+      if(isTemple)this.grantRelic();
+      this.grantScroll(this.rng.pick(SCROLLS).kind);
+      const sp={x:sh.pos.x+28,y:sh.pos.y};
+      if(!this.blocked(sp.x,sp.y,14))this.items.push({pos:sp,kind:this.rng.chance(0.5)?'Magnet':'Heal',life:CFG.item.life});
+      this.p.itemLog.unshift((isTemple?'神庙':'宝箱')+' · '+(isTemple?'遗物与卷轴':'卷轴与补给'));
     }
   }
   grantRelic(){
@@ -1961,8 +1967,13 @@ class Game{
       if(kind==='CaptureZone'&&this.eventZone)this.eventZone.active=true;
       if(kind==='MushroomHunt')this.spawnMushrooms();
       if(kind==='PushOrb'||kind==='Braziers')this.spawnMiniGame(kind);
-      if(kind==='HuntElite'){const sp=this.spawnPoint();if(sp){const e=this.createEnemy('Ranged',sp,true);e.eventTarget=true;
-        this.enemies.push(e);this.eventState.eliteId=e.id;}}
+      if(kind==='HuntElite'){
+        const sp=this.spawnPoint();if(sp){const e=this.createEnemy('Ranged',sp,true);e.eventTarget=true;
+          this.enemies.push(e);this.eventState.eliteId=e.id;}
+        // KEEP-02 A：仅在精英猎杀事件进行中生成神庙，产出 8 种遗物之一
+        const spot=this.randomSpot(180);
+        if(spot)this.shrines.push({pos:spot,kind:'Temple',opened:false});
+      }
     }
     this.p.itemLog.unshift('已领取区域任务 · '+this.event.title);
     this.onUi();
@@ -2064,7 +2075,8 @@ class Game{
     // CHG-02/03 / FR-29：结算页与无尽态按 Q 或其他操作均不得重建快照
     if(this.phase==='GameOver'||this.endlessMode)return false;
     const data={schemaVersion:CFG.save.schemaVersion,v:1,seed:this.seed,theme:this.theme,elapsed:this.elapsed,p:this.p,
-      floor:this.floor,roomInFloor:this.roomInFloor,roomKind:this.roomKind,roomPhase:this.roomPhase,
+      // RISK-03：新快照不写 roomKind（旧房型槽位不复用），仅写 roomPhase
+      floor:this.floor,roomInFloor:this.roomInFloor,roomPhase:this.roomPhase,
       roomTime:this.roomTime,roomDuration:this.roomDuration,event:this.event,eventState:this.eventState,
       eventSuccess:this.eventSuccess,eventFailed:this.eventFailed,eventsPerFloor:this.eventsPerFloor,
       kills:this.kills,damageDealt:this.damageDealt,stats:this.stats,playerPos:{x:this.p.x,y:this.p.y},
@@ -2121,9 +2133,10 @@ class Game{
     if(this.p.moonEchoRangeMul===undefined)this.p.moonEchoRangeMul=1;
     this.p.x=d.playerPos?d.playerPos.x:this.room.w/2;
     this.p.y=d.playerPos?d.playerPos.y:this.room.h/2;
+    // RISK-03：旧 roomKind 仅兼容读入、不驱动分支；roomPhase 旧值 2/3/4 与选门阶段归一 Combat
     this.floor=d.floor;this.roomInFloor=d.roomInFloor;this.enterRoom(d.floor,d.roomInFloor,d.roomKind);
-    // 兼容旧存档中的清场选门阶段，统一回到单地图战斗
-    this.roomPhase=(d.roomPhase==='PortalSelect'||d.roomPhase==='BonusUpgrade')?'Combat':d.roomPhase;
+    const savedPhase=(d.roomPhase==='PortalSelect'||d.roomPhase==='BonusUpgrade')?'Combat':d.roomPhase;
+    this.roomPhase=(savedPhase==='EventActive'||savedPhase==='EventOffer')?savedPhase:'Combat';
     this.roomTime=d.roomTime;this.roomDuration=d.roomDuration;
     this.event=d.event;this.eventState=d.eventState;this.eventSuccess=d.eventSuccess;this.eventFailed=d.eventFailed;
     this.eventsPerFloor=d.eventsPerFloor||{};this.kills=d.kills||0;this.damageDealt=d.damageDealt||0;
@@ -2365,9 +2378,11 @@ class Game{
   }
   drawZone(ctx){
     let col,r,label;
+    // SYNC-01 / KEEP-02 A：紫晶领域仅在「精英猎杀事件进行中」显示，不再依赖 roomKind
     if(this.hasBoss()){col='#ff526e';r=280;label='首领讨伐结界';}
+    else if(this.roomPhase==='EventActive'&&this.event&&this.event.kind==='HuntElite'){
+      col='#c084fc';r=180;label='紫晶领域 · 精英猎杀';}
     else if(this.roomPhase==='EventActive'){col='#ffd166';r=210;label='原地图任务法阵';}
-    else if(this.roomKind==='Elite'){col='#c084fc';r=180;label='精英领域';}
     else return;
     const c={x:this.room.w/2,y:this.room.h/2},t=this.elapsed;
     const g=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,r*1.15);
@@ -3812,7 +3827,7 @@ function renderMarkers(markers){
   layer.innerHTML='';
   for(const m of (markers||[])){
     if(!m.visible||!Number.isFinite(m.directionAngle))continue;
-    const safe={l:18,t:150,r:Math.max(40,(viewW||800)-350),b:Math.max(150,(viewH||600)-60)};
+    const safe={l:18,t:250,r:Math.max(40,(viewW||800)-350),b:Math.max(250,(viewH||600)-60)};
     const cx=(safe.l+safe.r)/2,cy=(safe.t+safe.b)/2;
     const ca=Math.cos(m.directionAngle),sa=Math.sin(m.directionAngle);
     const hw=(safe.r-safe.l)/2,hh=(safe.b-safe.t)/2;
