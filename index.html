@@ -87,13 +87,14 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 .menu-start button.primary{font-size:17px;padding:13px;letter-spacing:2px;border-radius:12px;
   box-shadow:0 8px 20px rgba(240,161,58,.28)}
 .menu-start button.primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(240,161,58,.36)}
-#touch{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
-#joy{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:2px solid rgba(107,75,181,.35);background:rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
+#touch{position:absolute;inset:0;pointer-events:none;z-index:5;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+/* MOB-01 / CHG-09：移动端横屏摇杆整体右移 50px（20→70px，含 safe-area 叠加），竖屏在下方媒体查询中保持不变 */
+#joy{position:absolute;left:max(70px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:2px solid rgba(107,75,181,.35);background:rgba(255,255,255,.55);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(240,161,58,.85);box-shadow:0 2px 10px rgba(240,161,58,.35)}
 #touchbtns{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
-#touchbtns button{width:66px;height:66px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.88);border:2px solid #c9bceb;touch-action:none}
+#touchbtns button{width:66px;height:66px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.88);border:2px solid #c9bceb;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #mobileBar{display:flex;gap:6px;position:absolute;top:calc(8px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;pointer-events:auto}
-#mobileBar button{min-height:34px;padding:6px 10px;font-size:11px;font-weight:700;background:rgba(255,253,255,.94);border:1px solid #c9bceb;touch-action:none}
+#mobileBar button{min-height:34px;padding:6px 10px;font-size:11px;font-weight:700;background:rgba(255,253,255,.94);border:1px solid #c9bceb;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(max-width:900px){
   .overlay{backdrop-filter:none;background:rgba(246,242,255,.93)}
   #app{flex-direction:column}
@@ -122,7 +123,8 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
   .menu-start button.primary{font-size:14px;padding:8px}
   .legend{font-size:10px;margin-top:8px}
   .card{width:min(30vw,200px);min-height:120px;padding:8px}
-  #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  /* MOB-01 / CHG-09：横屏摇杆整体右移 50px，尺寸与底部间距不变 */
+  #joy{left:max(70px,env(safe-area-inset-left));width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
   #knob{left:28px;top:28px;width:40px;height:40px}
   #touchbtns{bottom:calc(12px + env(safe-area-inset-bottom))}
   #touchbtns button{width:56px;height:56px}
@@ -157,7 +159,8 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     background:linear-gradient(180deg,rgba(255,253,255,0),rgba(255,253,255,.97) 25%)}
   .menu-start .sub{display:none}
   .menu-start button.primary{font-size:14px;padding:7px}
-  #joy{width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  /* MOB-01 / CHG-09：竖屏保持原位（20px + safe-area），不随横屏右移 */
+  #joy{left:max(20px,env(safe-area-inset-left));width:100px;height:100px;bottom:calc(12px + env(safe-area-inset-bottom))}
   #knob{left:28px;top:28px;width:40px;height:40px}
   #touchbtns{bottom:calc(12px + env(safe-area-inset-bottom))}
   #touchbtns button{width:56px;height:56px}
@@ -203,7 +206,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.22</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.23</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -267,7 +270,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.22';
+const VERSION='v1.0.23';
 // CE-T1 / SOL-01 / ARC-01：SRS 基线指纹（与桌面端 CFG::srsBaselineFingerprint 保持一致）
 const SRS_BASELINE_FINGERPRINT='SRS-v1.0.17-SOL-01-3600x2400-6skills';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
@@ -296,7 +299,7 @@ const CFG={
     springCount:8,springHealRatio:0.02,
     chargeCount:8,chargeIntervalMul:0.70},
   spawn:{baseRate:0.32,rampTargetRate:1.15,initialRampSeconds:90,ratePerMinute:0.35,surgeMul:2.0,surgeSecondsMin:15,surgeSecondsMax:25,
-    surgeIntervalMin:45,surgeIntervalMax:90,screenCap:250,minDist:320,weightRanged:0.8,weightSlime:2.6,
+    surgeIntervalMin:45,surgeIntervalMax:90,screenCap:250,minDist:420,weightRanged:0.8,weightSlime:2.6,
     weightCharger:5,weightSplitter:4,eliteChance:0.03,unlockCharger:20,unlockSplitter:60,
     weightCrab:1.8,weightBee:1.4,weightGhost:1.6,unlockCrab:25,unlockBee:40,unlockGhost:55},
   enemy:{rangedHp:500,rangedSpeed:90,rangedDamage:6,rangedInterval:2.0,chargerHp:650,chargerSpeed:110,
@@ -1245,25 +1248,40 @@ class Game{
       this.tickElem(e,dt);
     }
     this.enemies=this.enemies.filter(e=>e.hp>0);
-    this.separateEnemies();
+    this.separateEnemies(dt);
   }
-  separateEnemies(){
+  enemySeparationSpeed(e){
+    let s=e.speed*(e.slowTimer>0?0.7:1)*(e.elem.Ice>0?0.7:1)*(e.eclipseTimer>0?CFG.moon.eclipseSpeedMul:1);
+    if(e.kind==='Ranged'){const d=dist(e,this.p);if(d<CFG.enemy.rangedRange&&d>CFG.enemy.rangedKeepDistance)s=0;}
+    return Number.isFinite(s)&&s>0?s:0;
+  }
+  separateEnemies(dt){
+    // I-14A / MOB-03：单帧分离位移 ≤ 当前移速 × 0.016s，允许轻微软重叠，禁止瞬移/超速/穿墙
+    const frameDt=Math.max(0,Math.min(Number.isFinite(dt)?dt:0.016,0.016));
     const n=this.enemies.length,cell=128,grid=new Map();
+    if(n<=1||frameDt<=0)return;
     for(let i=0;i<n;++i){const e=this.enemies[i];if(e.hp<=0)continue;
       const key=Math.floor(e.x/cell)+','+Math.floor(e.y/cell);
       let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(i);}
-    for(let i=0;i<n;++i){const a=this.enemies[i];if(a.hp<=0)continue;
+    const budget=new Array(n).fill(0);
+    for(let i=0;i<n;++i){const e=this.enemies[i];budget[i]=e.hp>0?this.enemySeparationSpeed(e)*frameDt:0;}
+    for(let i=0;i<n;++i){const a=this.enemies[i];if(a.hp<=0||budget[i]<=0)continue;
       const cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
       for(let ox=-1;ox<=1;++ox)for(let oy=-1;oy<=1;++oy){
+        if(budget[i]<=0)break;
         const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;
-        for(const j of bucket){if(j<=i)continue;const b=this.enemies[j];if(b.hp<=0)continue;
+        for(const j of bucket){if(j<=i||budget[i]<=0)continue;const b=this.enemies[j];if(b.hp<=0||budget[j]<=0)continue;
           const minD=(a.radius+b.radius)*1.85;
           let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
           if(d>=minD)continue;
           if(d<0.001){const ang=i*2.39996+j*0.7;dx=Math.cos(ang);dy=Math.sin(ang);d=1;}
-          const k=(minD-d)*0.5/d,px=dx*k,py=dy*k;
-          this.moveWithCollision(a,-px,-py,a.radius);
-          this.moveWithCollision(b,px,py,b.radius);
+          const half=(minD-d)*0.5,ux=dx/d,uy=dy/d;
+          const stepA=Math.min(half,budget[i]);
+          if(stepA>0){const bx=a.x,by=a.y;this.moveWithCollision(a,-ux*stepA,-uy*stepA,a.radius);
+            budget[i]=Math.max(0,budget[i]-Math.hypot(a.x-bx,a.y-by));}
+          const stepB=Math.min(half,budget[j]);
+          if(stepB>0){const bx=b.x,by=b.y;this.moveWithCollision(b,ux*stepB,uy*stepB,b.radius);
+            budget[j]=Math.max(0,budget[j]-Math.hypot(b.x-bx,b.y-by));}
         }
       }
     }
@@ -3690,7 +3708,15 @@ for(const t of THEMES){
   const o=document.createElement('option');o.value=t.id;o.textContent=t.name;menuThemeSel.appendChild(o);
 }
 menuThemeSel.onchange=()=>{selTheme=menuThemeSel.value;refreshMenuDesc();};
-let keys=new Set(),joy={x:0,y:0},touchStart=null;
+// I-16 / MOB-02：摇杆与按钮走独立输入通道，多 pointerId 并发互不抢占、不归零
+let keys=new Set();
+const inputChannels={joystick:{x:0,y:0},keyboard:{x:0,y:0}};
+const joy=inputChannels.joystick;
+const activePointers=new Map(); // pointerId -> {kind:'joy'|'button', target}
+function setMoveInput(channel,x,y){
+  const ch=inputChannels[channel];if(!ch)return;
+  ch.x=Number.isFinite(x)?x:0;ch.y=Number.isFinite(y)?y:0;
+}
 let lastT=performance.now();
 
 function charButtons(container,onPick){
@@ -3860,15 +3886,34 @@ function showBossHistory(){
   showOverlay('historyOverlay');
 }
 
-/* 输入 */
+/* 输入：I-16 / MOB-02 独立通道，键盘与摇杆互不覆盖，返回恒为有限二维向量 */
 function inputVector(){
   let x=0,y=0;
   if(keys.has('KeyA')||keys.has('ArrowLeft'))x-=1;
   if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
   if(keys.has('KeyW')||keys.has('ArrowUp'))y-=1;
   if(keys.has('KeyS')||keys.has('ArrowDown'))y+=1;
-  if(joy.x||joy.y){x=joy.x;y=joy.y;}
+  setMoveInput('keyboard',x,y);
+  const j=inputChannels.joystick;
+  if(Number.isFinite(j.x)&&Number.isFinite(j.y)&&(j.x||j.y))return{x:j.x,y:j.y};
   return{x,y};
+}
+// 双指并发：按钮在 pointerdown 即刻触发并捕获自身 pointerId，不抢占摇杆通道
+function bindTouchAction(el,fn){
+  if(!el)return;
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    e.preventDefault();e.stopPropagation();
+    activePointers.set(e.pointerId,{kind:'button',target:el.id||''});
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+    fn(e);
+  });
+  const release=e=>{
+    activePointers.delete(e.pointerId);
+    try{el.releasePointerCapture(e.pointerId);}catch(_){}
+  };
+  el.addEventListener('pointerup',release);
+  el.addEventListener('pointercancel',release);
 }
 window.addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
@@ -3890,11 +3935,11 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code));
 $('menuAtkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
 $('menuRandomChar').onclick=()=>{const ch=CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];selChar=ch.id;selAtk=ch.atk;refreshMenuDesc();};
-$('mPause').onclick=()=>setPaused(!G.paused);
-$('mEnd').onclick=()=>{setPaused(false);G.endRun();};
+bindTouchAction($('mPause'),()=>setPaused(!G.paused));
+bindTouchAction($('mEnd'),()=>{setPaused(false);G.endRun();});
 $('pResume').onclick=()=>setPaused(false);
 $('pSave').onclick=()=>{G.save();showToast('本局快照已保存');};
-$('mHistory').onclick=showBossHistory;
+bindTouchAction($('mHistory'),showBossHistory);
 $('pHistory').onclick=showBossHistory;
 $('hClose').onclick=()=>hideOverlays();
 $('pEnd').onclick=()=>{setPaused(false);G.endRun();};
@@ -3903,23 +3948,54 @@ $('gameVersion').textContent=VERSION;
 $('menuStart').onclick=()=>startGame(false);
 $('againBtn').onclick=()=>startGame(true);
 $('backMenuBtn').onclick=()=>{G.phase='Menu';showOverlay('menuOverlay');};
-$('tAtk').onclick=()=>{if(G.p.attackType==='Melee')G.meleeSwing();else G.fireSpell();};
-$('tDodge').onclick=()=>G.tryDodge(inputVector());
-// 虚拟摇杆
+bindTouchAction($('tAtk'),()=>{if(G.p.attackType==='Melee')G.meleeSwing();else G.fireSpell();});
+bindTouchAction($('tDodge'),()=>G.tryDodge(inputVector()));
+// 虚拟摇杆：仅主 pointerId 驱动方向与图标；额外触点忽略且不导致归零或跳变
 const joyEl=$('joy'),knob=$('knob');
+const joyPointers=new Map(); // pointerId -> {x,y}
+let joyPointerId=null;
 function moveKnob(cx,cy){if(!joyEl||!knob)return;
-  const r=joyEl.getBoundingClientRect();if(!r)return;
+  const r=joyEl.getBoundingClientRect();if(!r||!r.width||!r.height)return;
   const rotated=matchMedia('(max-width:900px) and (orientation:portrait) and (pointer:coarse)').matches;
-  const sx=cx-(r.left+r.width/2),sy=cy-(r.top+r.height/2);
+  const sx=finiteOr(cx-(r.left+r.width/2),0,'input.pointer.x');
+  const sy=finiteOr(cy-(r.top+r.height/2),0,'input.pointer.y');
   const dx=rotated?sy:sx,dy=rotated?-sx:sy;
-  const d=Math.hypot(dx,dy)||1,k=Math.min(1,d/38);joy.x=dx/d*k;joy.y=dy/d*k;
+  const d=Math.hypot(dx,dy);
+  if(d<1e-6){setMoveInput('joystick',0,0);knob.style.transform='translate(0,0)';return;}
+  const k=Math.min(1,d/38);
+  setMoveInput('joystick',dx/d*k,dy/d*k);
   knob.style.transform='translate('+(joy.x*34)+'px,'+(joy.y*34)+'px)';}
 if(joyEl&&knob){
-  joyEl.addEventListener('pointerdown',e=>{touchStart=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveKnob(e.clientX,e.clientY);});
-  joyEl.addEventListener('pointermove',e=>{if(e.pointerId===touchStart)moveKnob(e.clientX,e.clientY);});
-  const endJoy=e=>{if(e.pointerId===touchStart){touchStart=null;joy.x=0;joy.y=0;knob.style.transform='translate(0,0)';}};
-  joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+  joyEl.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    e.preventDefault();e.stopPropagation();
+    activePointers.set(e.pointerId,{kind:'joy'});
+    joyPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(joyPointerId===null)joyPointerId=e.pointerId;
+    try{joyEl.setPointerCapture(e.pointerId);}catch(_){}
+    if(joyPointerId===e.pointerId)moveKnob(e.clientX,e.clientY);
+  });
+  joyEl.addEventListener('pointermove',e=>{
+    if(!joyPointers.has(e.pointerId))return;
+    e.preventDefault();
+    joyPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(joyPointerId===e.pointerId)moveKnob(e.clientX,e.clientY);
+  });
+  const endJoy=e=>{
+    if(!joyPointers.has(e.pointerId))return;
+    joyPointers.delete(e.pointerId);activePointers.delete(e.pointerId);
+    try{joyEl.releasePointerCapture(e.pointerId);}catch(_){}
+    if(joyPointerId!==e.pointerId)return; // 非主指松开不影响摇杆方向与图标
+    joyPointerId=joyPointers.size?joyPointers.keys().next().value:null;
+    if(joyPointerId===null){setMoveInput('joystick',0,0);knob.style.transform='translate(0,0)';}
+    else{const p=joyPointers.get(joyPointerId);moveKnob(p.x,p.y);} // 交接主指针，不归零
+  };
+  joyEl.addEventListener('pointerup',endJoy);
+  joyEl.addEventListener('pointercancel',endJoy);
 }
+// MOB-02 / CHG-10：屏蔽 iOS Safari 捏合缩放手势，避免双指并发触发页面缩放
+document.addEventListener('gesturestart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener('gesturechange',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 // 竖屏旋转模式下手动驱动面板滚动：屏幕横向滑动对应面板局部纵向滚动
 let rotScroll=null;
 document.addEventListener('touchstart',e=>{
