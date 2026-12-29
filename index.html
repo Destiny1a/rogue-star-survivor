@@ -28,6 +28,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radius:8px;color:var(--text);padding:6px 8px;font-size:12px;font-family:inherit}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(246,242,255,.86);backdrop-filter:blur(6px);z-index:10;padding:14px}
 .overlay.hidden{display:none}
+/* FE-10 / I-60：边缘标记层始终在 HUD 之上但不拦截鼠标/触摸 */
+#markerLayer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+#snapshotToast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;
+  pointer-events:none;background:#fff7ed;color:#9a3412;border:1px solid #fdba74;border-radius:8px;
+  padding:5px 12px;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#snapshotToast.hidden{display:none}
 .box{background:linear-gradient(160deg,#ffffff,#f7f2ff);border:1px solid #d8cef2;border-radius:18px;padding:20px;max-width:860px;width:100%;min-width:0;max-height:94%;overflow-y:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;box-shadow:0 18px 50px rgba(107,75,181,.18)}
 .box h2{margin:0 0 6px;text-align:center;font-size:24px;color:#6b4bb5}
 .box .desc{text-align:center;color:var(--sub);font-size:12px;margin-bottom:14px}
@@ -171,13 +177,24 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
       <div id="joy"><div id="knob"></div></div>
       <div id="touchbtns"><button id="tAtk">攻击</button><button id="tDodge">闪避</button></div>
     </div>
-    <div id="mobileBar"><button id="mPause">暂停 (Esc)</button><button id="mEnd">退出本局</button></div>
+    <div id="mobileBar"><button id="mHistory">首领历史</button><button id="mPause">暂停 (Esc)</button><button id="mEnd">退出本局</button></div>
+    <div id="markerLayer"></div>
+    <div id="snapshotToast" class="hidden">快照不可用，已开始新局</div>
+
+    <div id="historyOverlay" class="overlay hidden"><div class="box">
+      <h2>✦ 首领历史 · 仅统计 ✦</h2>
+      <div class="desc" id="historyText"></div>
+      <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
+        <button id="hClose">关闭</button>
+      </div>
+    </div></div>
 
     <div id="pauseOverlay" class="overlay hidden"><div class="box" style="max-width:420px">
       <h2>✦ 已暂停 ✦</h2>
       <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
         <button id="pResume" class="primary">继续游戏 (Esc)</button>
         <button id="pSave">保存本局</button>
+        <button id="pHistory">首领历史</button>
         <button id="pEnd">结束本局并结算</button>
         <button id="pMenu">返回菜单</button>
       </div>
@@ -186,7 +203,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
     <div id="menuOverlay" class="overlay">
       <div class="box menu-card">
         <div class="menu-hero">
-          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.20</span></h2>
+          <h2>✦ 星辉旅团 ✦ <span id="gameVersion" class="menu-badge">v1.0.21</span></h2>
           <div>
             <span class="menu-tag">实时走位自动打</span>
             <span class="menu-tag">四角色双流派</span>
@@ -214,7 +231,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
           </div>
           <div class="menu-start">
             <button id="menuStart" class="primary">✦ 开始冒险 ✦</button>
-            <div class="sub" style="text-align:center">WASD / 方向键移动 · 手机虚拟摇杆 · Esc 暂停</div>
+            <div class="sub" style="text-align:center">WASD / 方向键移动 · 手机虚拟摇杆 · Q 存档 · Esc 暂停</div>
           </div>
         </div>
       </div>
@@ -250,7 +267,7 @@ input,select{width:100%;background:#ffffff;border:1px solid #c9bceb;border-radiu
 </div>
 <script>
 'use strict';
-const VERSION='v1.0.20';
+const VERSION='v1.0.21';
 // CE-T1 / SOL-01 / ARC-01：SRS 基线指纹（与桌面端 CFG::srsBaselineFingerprint 保持一致）
 const SRS_BASELINE_FINGERPRINT='SRS-v1.0.17-SOL-01-3600x2400-6skills';
 /* 用户提供的参考图透明化素材：与参考图一模一样 */
@@ -303,8 +320,11 @@ const CFG={
     specialChance:0.55,specialChanceAfter:0.35,
     baseCardPctByQuality:[10,15,20,25],damageCardPctByQuality:[8,12,16,20],
     branchWeight:1.5,defenseWeight:1.3,dodgeWeight:1.3,baseWeight:1.0,specialStatWeight:0.8,luckWeight:0,
-    xpGainMin:1,xpGainMax:10,choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
+    xpGainMin:1,xpGainMax:10,xpGainByQuality:[[1,3.25],[3.25,5.5],[5.5,7.75],[7.75,10]],
+    choices:3,rerolls:1,contractSpellLevel:20,contractDamageMul:1.5,contractIntervalMul:0.8},
   element:{duration:3,reactionCd:0.5,choice1:7,choice2:14,choiceCount:3,fusionBonus:0.25,
+    burnDps:4,acidMaxStacks:3,acidDefPerStack:0.1,brittleVuln:0.2,overloadShieldBonus:1.5,
+    corrosionBurnBonus:1.3,explosionRadius:110,shockChainBonus:1,
     lightningChainDamageRatio:0.5,lightningChainRange:240,lightningChainTargets:3,lightningChainCd:0.25},
   event:{timedClearKills:8,surviveSeconds:20,maxDamageTaken:40,eventSpawnRate:1.0,
     inMapChance:0.45,maxPerFloor:2,bossSeconds:120,
@@ -392,8 +412,8 @@ const STATS=[
 ];
 const QUALITY=['普通','精英','史诗','传说'];
 const QCOLORS=['#64748b','#3b9eff','#a855f7','#f43f5e'];
-const ELEMENTS=[{id:'Fire',name:'火',color:'#ff8a4c',desc:'灼烧增伤'},{id:'Ice',name:'冰',color:'#78d7ff',desc:'减速与脆化'},
-  {id:'Lightning',name:'雷',color:'#ffe66e',desc:'感电连锁'},{id:'Acid',name:'酸',color:'#aaff66',desc:'腐蚀叠层'}];
+const ELEMENTS=[{id:'Fire',name:'火',color:'#E63946',desc:'灼烧增伤'},{id:'Ice',name:'冰',color:'#1D4ED8',desc:'减速与脆化'},
+  {id:'Lightning',name:'雷',color:'#9B5DE5',desc:'感电连锁'},{id:'Acid',name:'酸',color:'#22C55E',desc:'腐蚀叠层'}];
 const EVENTS=[
   {kind:'TimedClear',title:'限时清怪',objective:'30 秒内击杀 8 只怪物',reward:'额外一次卡牌选择',weight:1},
   {kind:'Survive',title:'生存挑战',objective:'存活 20 秒，敌人持续增援',reward:'额外一次卡牌选择',weight:1},
@@ -438,6 +458,80 @@ const BOSS_DEFS=[
   {name:'索拉里斯',title:'星泡蛙皇',color:'#ffd98a',mechanic:2,hp:1.00,shield:0,speed:1.02,damage:1.12,radius:1.10,model:'BubbleFrog',fx:'Bubble',attacks:[54,55,56,57,58,59]}
 ];
 const SCROLLS=[{kind:'Damage',name:'狂暴卷轴'},{kind:'Speed',name:'疾风卷轴'},{kind:'Armor',name:'铁壁卷轴'},{kind:'Luck',name:'幸运卷轴'}];
+// FE-P0-4 / I-56 / I-56A / NFR-08：合法零/未初始化不写诊断；真实非有限值回退并采集上下文
+const DIAGNOSTICS=[];
+const FRAME_CONTEXT=[];
+function finiteOr(value,fallback,context){
+  if(Number.isFinite(value))return value;
+  // I-56A：undefined / null 属于未初始化合法缺省，仅回退，不写诊断（消除种子零噪声）
+  if(value===undefined||value===null)return fallback;
+  if(DIAGNOSTICS.length<64)DIAGNOSTICS.push({context:String(context),value:String(value)});
+  if(typeof recordFrameContext==='function'&&!String(context).startsWith('frame.'))
+    recordFrameContext('diag:'+context);
+  return fallback;
+}
+// I-56A / NFR-08：元素附着级别专用守卫，未附着返回 0.0 且不写诊断；NaN/±Infinity 写 elem.<key>
+function attachmentLevel(value,elementKey){
+  if(value===undefined||value===null||value===0)return 0;
+  if(typeof value!=='number'||!Number.isFinite(value)){
+    if(DIAGNOSTICS.length<64)
+      DIAGNOSTICS.push({context:'elem.'+String(elementKey),value:String(value)});
+    if(typeof recordFrameContext==='function')recordFrameContext('diag:elem.'+String(elementKey));
+    return 0;
+  }
+  return value;
+}
+// FE-P0-3 / ISS-01：记录复现种子/主题/游戏时间/触发动作（仅诊断，不修改核心状态）
+function recordFrameContext(action){
+  const g=(typeof G!=='undefined'&&G)?G:null;
+  if(!g)return null;
+  const rec={seed:g.seed,theme:g.theme,
+    actualGameTime:Number.isFinite(g.activeTime)?g.activeTime:0,
+    bossSpawnTime:Number.isFinite(g.bossClock)?g.bossClock:0,
+    floor:g.floor,room:g.roomInFloor,action:String(action||'draw')};
+  FRAME_CONTEXT.push(rec);if(FRAME_CONTEXT.length>32)FRAME_CONTEXT.shift();
+  return rec;
+}
+// D-01 / FE-P1-1~4 / I-59：双端统一元素配色（火 #E63946→#FFD166、电 #9B5DE5、冰 #1D4ED8/#0F3D91、酸 #22C55E/#4ADE80）
+const ELEMENT_PALETTE={
+  Fire:{primary:'#E63946',secondary:'#FFD166',icon:'#E63946'},
+  Ice:{primary:'#1D4ED8',secondary:'#0F3D91',icon:'#1D4ED8'},
+  Lightning:{primary:'#9B5DE5',secondary:'#A855F7',icon:'#9B5DE5'},
+  Acid:{primary:'#22C55E',secondary:'#4ADE80',icon:'#22C55E'}
+};
+const ELEMENT_COMBO_PRIORITY=[
+  {key:'Fire+Lightning',needs:['Fire','Lightning'],primary:'#FFC93C',secondary:'#A855F7',effects:['fire_glow','flame_chain_arc']},
+  {key:'Fire+Ice',needs:['Fire','Ice'],primary:'#E63946',secondary:'#1D4ED8',effects:['steam']},
+  {key:'Acid+Fire',needs:['Acid','Fire'],primary:'#FFD166',secondary:'#22C55E',effects:['burn_boost','bubbles']},
+  {key:'Ice+Lightning',needs:['Ice','Lightning'],primary:'#1D4ED8',secondary:'#9B5DE5',effects:['frost_ring','shock_spread']},
+  {key:'Lightning+Acid',needs:['Lightning','Acid'],primary:'#9B5DE5',secondary:'#22C55E',effects:['arc','bubbles']},
+  {key:'Ice+Acid',needs:['Ice','Acid'],primary:'#1D4ED8',secondary:'#22C55E',effects:['frost_ring','acid_aura']}
+];
+// I-59：仅输出视觉描述，不影响反应结算；冰+酸等双附着独立计时，按优先级选主视觉
+function resolveElementVisual(elem){
+  const active=['Fire','Ice','Lightning','Acid'].filter(k=>elem&&attachmentLevel(elem[k],k)>0);
+  for(const combo of ELEMENT_COMBO_PRIORITY)
+    if(combo.needs.every(k=>active.includes(k)))
+      return {primaryColor:combo.primary,secondaryColor:combo.secondary,
+        effects:combo.effects.slice(),alpha:0.45,priority:combo.key,keys:active};
+  if(active.length){
+    const top=active.reduce((a,b)=>attachmentLevel(elem[b],b)>attachmentLevel(elem[a],a)?b:a);
+    const pal=ELEMENT_PALETTE[top],fx={Fire:['fire_glow','particles'],Ice:['frost_ring'],Lightning:['arc'],Acid:['bubbles']}[top];
+    return {primaryColor:pal.primary,secondaryColor:pal.secondary,effects:fx.slice(),
+      alpha:0.40,priority:top,keys:active};
+  }
+  return {primaryColor:'#FFC93C',secondaryColor:'#A855F7',effects:[],alpha:0,priority:'None',keys:[]};
+}
+// I-60 / ISS-01：固定绘制层级，地形/区域层永在最底，HUD 与边缘标记永在顶层
+const DRAW_ORDER=[
+  'TerrainAndZones',  // 地形/区域层（底）
+  'Obstacles',        // 障碍
+  'ItemsAndPickups',  // 道具/经验晶石
+  'Entities',         // 首领/敌人/弹幕/角色
+  'ElementEffects',   // 元素特效（半透明）
+  'Vignette',         // 暗角
+  'HudAndMarkers'     // HUD/边缘标记（顶）
+];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const norm=v=>{const l=Math.hypot(v.x,v.y);return l>1e-4?{x:v.x/l,y:v.y/l}:{x:1,y:0};};
@@ -470,14 +564,18 @@ class Game{
     this.growthPeriodTimer=0;this.growthRateMul=1.0;this.killsInPeriod=0;
     this.endlessBossCount=0;
     // CE-T10/I-54：边缘标记数据源；CE-T11/I-55：快照不可用信号
-    this.markers=[];this.onMarkers=()=>{};this.onSnapshotUnavailable=()=>{};}
+    this.markers=[];this.onMarkers=()=>{};this.onSnapshotUnavailable=()=>{};
+    // FE-P0-2 / I-58 / BUG-28-02：融合加成显式初始化，杜绝 undefined 引发 NaN
+    this.fusionBonus=CFG.element.fusionBonus;}
   start(charId,theme,seed,atkType){
     this.clearSave(); // CHG-02/03 / FR-29：开局即清除旧快照
+    this.fusionBonus=CFG.element.fusionBonus;
     const c=CFG.player,ch=CHARACTERS.find(x=>x.id===charId)||CHARACTERS[0];
     this.seed=(seed>>>0)||1;this.rng.setSeed(this.seed);this.theme=theme;
     this.p={x:0,y:0,facing:{x:1,y:0},moveDir:{x:0,y:0},hp:c.baseHp,maxHp:c.baseHp,
       baseDamage:c.baseDamage,skillDamage:c.skillDamage,critChance:c.critChance,moveSpeed:c.moveSpeed,
       speed:c.moveSpeed,critMultiplier:c.critDamageMul,luck:c.luck,regen:c.regen,xpMultiplier:1,
+      fusionBonus:CFG.element.fusionBonus,
       attackRange:atkType==='Melee'?c.attackRangeMelee:c.attackRangeRanged,cooldownReduction:0,
       attackInterval:c.autoAttackInterval,attackTimer:0,invuln:0,pickupRadius:c.pickupRadius,
       projectileSpeed:c.projectileSpeed,projectileRadius:c.projectileRadius,dodgeCd:0,lifesteal:0,
@@ -514,7 +612,7 @@ class Game{
     this.nextEventTimer=this.rng.range(CFG.event.firstDelayMin,CFG.event.firstDelayMax);this.eventOfferTimer=0;
     this.damageDealt=0;this.kills=0;this.nextId=1;this.rerollsLeft=CFG.upgrade.rerolls;
     this.floor=1;this.roomInFloor=1;this.roomKind='Combat';this.roomTime=0;this.roomDuration=60;
-    this.eventsPerFloor={};this.stats={eventsDone:0,bonusUpgrades:0,conflicts:0};
+    this.eventsPerFloor={};this.stats={eventsDone:0,bonusUpgrades:0};
     this.surgeTimer=0;this.nextSurge=this.rng.range(CFG.spawn.surgeIntervalMin,CFG.spawn.surgeIntervalMax);
     this.spawnAccum=0;this.phase='Playing';this.roomPhase='Combat';this.deathCause='';
     this.markers=[];this.onMarkers(this.markers);
@@ -1172,31 +1270,75 @@ class Game{
   }
   tickElem(e,dt){
     const el=e.elem;
-    for(const k of ['Fire','Ice','Lightning','brittle'])if(el[k]>0)el[k]=Math.max(0,el[k]-dt);
+    for(const k of ['Fire','Ice','Lightning','brittle','drShock','burnBoost'])if(el[k]>0)el[k]=Math.max(0,el[k]-dt);
     if(el.cd>0)el.cd=Math.max(0,el.cd-dt);
     if(el.chainCd>0)el.chainCd=Math.max(0,el.chainCd-dt);
-    if(el.Fire>0){e.hp-=4*dt;if(e.hp<=0)this.onKill(e);}
-  }
-  applyElement(e,elem,incoming){
-    if(!elem||e.elem.cd>0)return incoming;
-    const prev=e.elem[elem];
-    e.elem[elem]=CFG.element.duration;
-    let react=null;
-    if(elem==='Fire'&&e.elem.Ice>0)react='Overload';
-    else if(elem==='Lightning'&&e.elem.Acid>0)react='ShockSpread';
-    else if(elem==='Acid'&&e.elem.Fire>0)react='CorrosionBurn';
-    else if(elem==='Ice'&&e.elem.Lightning>0)react='Brittle';
-    else if(elem==='Fire'&&prev>0&&e.elem.Ice>0)react='Conflict';
-    if(react){e.elem.cd=CFG.element.reactionCd;
-      if(react==='Overload'){incoming*=1.3+this.p.fusionBonus;e.elem.Ice=0;}
-      else if(react==='ShockSpread'){incoming*=1.25+this.p.fusionBonus;}
-      else if(react==='CorrosionBurn'){incoming*=1.3+this.p.fusionBonus;e.elem.Fire=CFG.element.duration;}
-      else if(react==='Brittle'){incoming*=1.2+this.p.fusionBonus;e.elem.brittle=CFG.element.duration;}
-      else{this.stats.conflicts++;incoming*=0.7;}
+    if(el.Fire>0){
+      const dmg=CFG.element.burnDps*(el.burnBoost>0?CFG.element.corrosionBurnBonus:1)*dt;
+      e.hp-=dmg;this.damageDealt+=dmg;
+      if(e.hp<=0)this.onKill(e);
     }
-    return incoming;
   }
-  triggerLightningChain(src){
+  // CE-P1-1~4 / I-58 / FR-30：与核心 engine.cpp::applyElementalReaction 同表（含 +0.25 融合倍率与火+电火焰链）
+  applyElement(e,elem,incoming){
+    incoming=finiteOr(incoming,1,'applyElement.incoming');
+    e.elem.lastReaction=null;
+    if(!elem||e.hp<=0)return incoming;
+    const el=e.elem,C=CFG.element;
+    const hadFire=el.Fire>0,hadIce=el.Ice>0,hadLightning=el.Lightning>0,hadAcid=el.Acid>0;
+    if(elem==='Fire')el.Fire=C.duration;
+    else if(elem==='Ice')el.Ice=C.duration;
+    else if(elem==='Lightning')el.Lightning=C.duration;
+    else if(elem==='Acid')el.Acid=Math.min(C.acidMaxStacks,el.Acid+1);
+    // NEW-C08 / Q4：冰+酸双附着独立计时并存、不受反应冷却抑制
+    if((elem==='Ice'&&hadAcid)||(elem==='Acid'&&hadIce)){
+      el.brittle=C.duration;
+      incoming*=1+C.brittleVuln;
+      e.elem.lastReaction='Brittle';
+      return finiteOr(incoming,1,'applyElement.result');
+    }
+    // NEW-C09：火+冰无 Conflict、无 ×0.7 惩罚，双附着并存仅由 I-59 视觉优先级呈现
+    if((hadFire&&elem==='Ice')||(hadIce&&elem==='Fire'))return finiteOr(incoming,1,'applyElement.result');
+    if(el.cd>0)return finiteOr(incoming,1,'applyElement.result');
+    // FE-P0-2 / I-58：融合加成统一取 CFG.element.fusionBonus，非有限值回退 0.25
+    const bonus=finiteOr(this.p.fusionBonus,C.fusionBonus,'fusionBonus');
+    let react=null;
+    if((hadFire&&elem==='Lightning')||(hadLightning&&elem==='Fire'))react='Overload';
+    else if((hadIce&&elem==='Lightning')||(hadLightning&&elem==='Ice'))react='ShockSpread';
+    else if((hadAcid&&elem==='Fire')||(hadFire&&elem==='Acid'))react='CorrosionBurn';
+    if(!react)return finiteOr(incoming,1,'applyElement.result');
+    e.elem.lastReaction=react;
+    el.cd=C.reactionCd;
+    if(react==='Overload'){
+      el.Fire=0;el.Lightning=0;
+      // NEW-C05 / BUG-28-02：火+电火焰链（3 目标/240/50% 实际伤害，链上目标附火触发灼烧）
+      this.triggerLightningChain(e,'Fire');
+      const splash=this.outgoingDamage()*0.4*(1+bonus);
+      for(const o of this.enemies){
+        if(o.hp<=0||dist(o,e)>C.explosionRadius)continue;
+        const dmg=splash*(o.id===e.id?C.overloadShieldBonus:1);
+        o.hp-=dmg;this.damageDealt+=dmg;
+      }
+      if(this.hasBoss()&&dist(this.boss,e)<=C.explosionRadius+this.boss.radius)
+        this.damageBoss(splash*C.overloadShieldBonus,'Fire');
+    }else if(react==='ShockSpread'){
+      el.Ice=0;el.Lightning=0;el.drShock=CFG.boss.drShockDuration;
+      if(this.hasBoss())this.boss.drShockTimer=CFG.boss.drShockDuration;
+      let extra=0;
+      for(const o of this.enemies){
+        if(o.hp<=0||o.id===e.id||dist(o,e)>C.lightningChainRange)continue;
+        this.chainArcs.push({x1:e.x,y1:e.y,x2:o.x,y2:o.y,life:0.18});
+        o.hp-=this.outgoingDamage()*0.3*(1+bonus);
+        if(++extra>=C.shockChainBonus)break;
+      }
+    }else if(react==='CorrosionBurn'){
+      el.Fire=C.duration;el.burnBoost=C.duration;
+      incoming*=C.corrosionBurnBonus;
+    }
+    return finiteOr(incoming,1,'applyElement.result');
+  }
+  triggerLightningChain(src,chainElem){
+    chainElem=chainElem||'Lightning';
     const el=CFG.element,chainDmg=this.outgoingDamage()*el.lightningChainDamageRatio;
     let jumps=0;
     for(let i=0;i<this.enemies.length&&jumps<el.lightningChainTargets;++i){
@@ -1206,19 +1348,26 @@ class Game{
       this.chainArcs.push({x1:src.x,y1:src.y,x2:o.x,y2:o.y,life:0.18});
       o.elem.chainCd=el.lightningChainCd;
       ++jumps;
-      this.damageEnemy(o,chainDmg,null,true);
+      // 修复 BUG-28-02：链上目标继承 chainElem（火+电为 Fire，附火触发灼烧）
+      this.damageEnemy(o,chainDmg,chainElem,true);
     }
     if(jumps<el.lightningChainTargets&&this.hasBoss()&&dist(this.boss,src)<=el.lightningChainRange+this.boss.radius){
       this.chainArcs.push({x1:src.x,y1:src.y,x2:this.boss.x,y2:this.boss.y,life:0.18});
-      this.damageBoss(chainDmg,null);
+      this.damageBoss(chainDmg,chainElem);
     }
   }
   damageEnemy(e,amount,elem,fromChain){
     if(e.hp<=0)return;
+    // FE-03 / I-56：伤害非有限值直接不结算，避免 NaN 污染血量与经验
+    if(!Number.isFinite(amount)){
+      if(DIAGNOSTICS.length<64)DIAGNOSTICS.push({context:'damageEnemy.amount',value:String(amount)});
+      return;
+    }
     // CORE-04 / I-20：怪物闪避独立判定（上限 30%）
     if(this.rng.chance(Math.min(CFG.stats.monsterDodgeCap,e.dodge||0)/100))return;
     amount=this.applyElement(e,elem,amount);
-    if(elem==='Lightning'&&!fromChain)this.triggerLightningChain(e);
+    if(elem==='Lightning'&&!fromChain)
+      this.triggerLightningChain(e,e.elem.lastReaction==='Overload'?'Fire':'Lightning');
     let mul=1;
     if(e.elite&&e.affix===1)mul*=0.5;
     if(e.elem.brittle>0)mul*=1.2;
@@ -1262,6 +1411,11 @@ class Game{
   hasBoss(){return this.boss&&this.boss.maxHp>0&&this.boss.hp>0;}
   damageBoss(amount,elem){
     const b=this.boss;if(!this.hasBoss())return;
+    // FE-03 / I-56：伤害非有限值直接不结算
+    if(!Number.isFinite(amount)){
+      if(DIAGNOSTICS.length<64)DIAGNOSTICS.push({context:'damageBoss.amount',value:String(amount)});
+      return;
+    }
     if(elem==='Acid')b.acidStacks=Math.min(3,b.acidStacks+1);
     if(b.kind==='Shield'&&b.shield>0){
       let m=1+0.1*b.acidStacks;if(elem==='Acid')m*=1.3;if(elem==='Fire')m*=1.2;
@@ -1547,7 +1701,11 @@ class Game{
       else if(s.special==='dodge'){pct=this.rng.range(S.dodgeCardPct[qi][0],S.dodgeCardPct[qi][1]);}
       else if(s.id==='luck'||s.id==='regen'){flat=qi+1;}
       else if(s.special==='xpgain'){
-        const lo=c.xpGainPctMin+qi*2.25;pct=this.rng.range(lo,Math.min(c.xpGainPctMax,lo+2.25));
+        // CE-01 / FE-01 / D-02 / I-57：四品质子区间 1~3.25 / 3.25~5.5 / 5.5~7.75 / 7.75~10（桌面基准）
+        const band=c.xpGainByQuality&&c.xpGainByQuality[qi]?c.xpGainByQuality[qi]:[c.xpGainMin,c.xpGainMax];
+        const lo=Math.max(finiteOr(c.xpGainMin,1,'CFG.upgrade.xpGainMin'),finiteOr(band[0],1,'xpGainByQuality.lo'));
+        const hi=Math.min(finiteOr(c.xpGainMax,10,'CFG.upgrade.xpGainMax'),finiteOr(band[1],10,'xpGainByQuality.hi'));
+        pct=this.rng.range(lo,Math.max(lo,hi));
       }else if(s.id==='baseDamage'||s.id==='skillDamage'){pct=c.damageCardPctByQuality[qi];}
       else{pct=c.baseCardPctByQuality[qi];}
       cards.push({stat:s.name,id:s.id,name:s.names[qi],pct,flat,quality:qi,untiered});
@@ -1557,7 +1715,7 @@ class Game{
   }
   chooseCard(i){
     if(this.phase!=='LevelUp'||!this.cardChoices||i<0||i>=this.cardChoices.length)return;
-    const d=this.cardChoices[i],p=this.p,factor=1+d.pct/100;
+    const d=this.cardChoices[i],p=this.p,factor=1+finiteOr(d.pct,0,'card.pct')/100;
     if(d.special){
       const sp=SPECIALS.find(s=>s.id===d.special);
       if(!this.p.exclusiveBranch[sp.branch])this.p.exclusiveBranch[sp.branch]=sp.id;
@@ -1609,7 +1767,8 @@ class Game{
         case 'defense':p.defense=Math.min(CFG.stats.playerDefenseCap,p.defense+d.flat);break;
         case 'dodge':p.dodge=Math.min(CFG.stats.playerDodgeCap,p.dodge+d.pct);break;
         case 'maxHp':{const old=p.maxHp;p.maxHp*=factor;p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-old));break;}
-        case 'xpGain':p.xpMultiplier=Math.min(CFG.player.xpMultiplierCap,p.xpMultiplier*factor);break;
+        case 'xpGain':p.xpMultiplier=Math.min(CFG.player.xpMultiplierCap,
+          finiteOr(p.xpMultiplier*factor,1,'xpMultiplier'));break;
       }
       p.cardHistory.unshift(d.name+'('+(d.untiered?'特殊':QUALITY[d.quality])+')');
     }
@@ -1902,7 +2061,7 @@ class Game{
     return '';
   }
   save(){
-    // CHG-02/03 / FR-29：结算页与无尽态按 S 或其他操作均不得重建快照
+    // CHG-02/03 / FR-29：结算页与无尽态按 Q 或其他操作均不得重建快照
     if(this.phase==='GameOver'||this.endlessMode)return false;
     const data={schemaVersion:CFG.save.schemaVersion,v:1,seed:this.seed,theme:this.theme,elapsed:this.elapsed,p:this.p,
       floor:this.floor,roomInFloor:this.roomInFloor,roomKind:this.roomKind,roomPhase:this.roomPhase,
@@ -1968,7 +2127,7 @@ class Game{
     this.roomTime=d.roomTime;this.roomDuration=d.roomDuration;
     this.event=d.event;this.eventState=d.eventState;this.eventSuccess=d.eventSuccess;this.eventFailed=d.eventFailed;
     this.eventsPerFloor=d.eventsPerFloor||{};this.kills=d.kills||0;this.damageDealt=d.damageDealt||0;
-    this.stats=d.stats||{eventsDone:0,bonusUpgrades:0,conflicts:0};this.elapsed=d.elapsed||0;
+    this.stats=d.stats||{eventsDone:0,bonusUpgrades:0};this.elapsed=finiteOr(d.elapsed,0,'load.elapsed');
     this.activeTime=d.activeTime||0;this.bossClock=d.bossClock!==undefined?d.bossClock:this.activeTime;
     this.growthPeriodTimer=d.growthPeriodTimer||0;this.killsInPeriod=d.growthKillsInPeriod||0;
     this.growthRateMul=Number.isFinite(d.growthRateMul)?d.growthRateMul:1;
@@ -1986,6 +2145,8 @@ class Game{
   clearSave(){if(this._suppressClearSave)return;try{localStorage.removeItem('rogue_star_snapshot');}catch(e){}}
 
   /* ================= 渲染 ================= */
+  // I-60：返回固定绘制层级，供自测核对（地形最底、HUD 最顶）
+  drawOrder(){return DRAW_ORDER.slice();}
   draw(ctx,vw,vh){
     ctx.clearRect(0,0,vw,vh);
     const R=this.room;if(!R){ctx.fillStyle='#ecf4fa';ctx.fillRect(0,0,vw,vh);return;}
@@ -1999,6 +2160,7 @@ class Game{
     const inView=(x,y,r=0)=>x+r>=vx0&&x-r<=vx1&&y+r>=vy0&&y-r<=vy1;
     this._view={vx0,vy0,vx1,vy1};
     ctx.save();ctx.scale(zoom,zoom);ctx.translate(-camX,-camY);
+    // I-60 层1（底）：地形/区域层——明亮地图色板与墙体
     // 明亮地图色板
     const PAL={
       Open:['#dae8e0','#f6fbf6','#ecf6f0','#d2e2da','#d8cef2','#b8acdc'],
@@ -2028,7 +2190,7 @@ class Game{
     this.drawZone(ctx);
     this.drawHazards(ctx);
     this.drawBossTelegraphs(ctx);
-    // 障碍（仅绘制视野内）
+    // I-60 层2：障碍（仅绘制视野内）
     for(const o of R.obs){
       if(!inView(o.x+o.w/2,o.y+o.h/2,Math.max(o.w,o.h)))continue;
       ctx.fillStyle='rgba(120,110,150,.22)';roundRect(ctx,o.x+5,o.y+7,o.w,o.h,8);ctx.fill();
@@ -2048,6 +2210,7 @@ class Game{
       if(!sh.opened){ctx.strokeStyle=sh.kind==='Temple'?'#ffd76e':'#b4825a';ctx.lineWidth=2;
         ctx.beginPath();ctx.arc(sh.pos.x,sh.pos.y,24+Math.sin(this.elapsed*4)*3,0,Math.PI*2);ctx.stroke();}
     }
+    // I-60 层3：道具/神庙/经验晶石
     // 道具
     for(const it of this.items){
       if(!inView(it.pos.x,it.pos.y,20))continue;
@@ -2067,6 +2230,7 @@ class Game{
       ctx.beginPath();ctx.moveTo(g.x,g.y-8);ctx.lineTo(g.x+6,g.y);ctx.lineTo(g.x,g.y+8);ctx.lineTo(g.x-6,g.y);
       ctx.closePath();ctx.fill();ctx.stroke();
     }
+    // I-60 层4：首领/敌人/弹幕/角色
     // 首领
     if(this.hasBoss()&&inView(this.boss.x,this.boss.y,this.boss.radius+60))this.drawBoss(ctx,this.boss);
     // 敌人
@@ -2083,11 +2247,14 @@ class Game{
     this.drawPlayer(ctx,p);
     // 特效
     this.drawEffects(ctx);
+    // I-60 层5：元素特效（半透明，仅绘于实体/特效层，不遮挡 HUD）
+    this.drawElementEffects(ctx);
     ctx.restore();
-    // 柔和亮色暗角
+    // I-60 层6：柔和亮色暗角
     const vig=ctx.createRadialGradient(vw/2,vh/2,Math.max(vw,vh)*0.35,vw/2,vh/2,Math.max(vw,vh)*0.75);
     vig.addColorStop(0,'rgba(170,160,210,0)');vig.addColorStop(1,'rgba(170,160,210,.16)');
     ctx.fillStyle=vig;ctx.fillRect(0,0,vw,vh);
+    // I-60 层7（顶）：HUD/边缘标记（边缘标记由 onMarkers 输出至顶层 DOM）
     this.drawHud(ctx,vw,vh);
   }
   drawHazards(ctx){
@@ -3082,9 +3249,9 @@ class Game{
       ctx.fillStyle=cg;ctx.strokeStyle='#78a0eb';ctx.lineWidth=1.4;ctx.fill();ctx.stroke();
       ctx.restore();return;
     }
-    const col=!pr.fromPlayer?(pr.color||'#e169c3'):pr.element==='Fire'?'#ff8c46':pr.element==='Ice'?'#78d7ff':
-      pr.element==='Lightning'?'#ffe66e':pr.element==='Acid'?'#aaff66':this.p.character==='MoonMage'?'#cde8ff':
-      this.p.character==='Ludwig'?'#a0e6ff':'#ffc86e';
+    // FE-P1-4 / I-59：弹幕元素色统一取自 ELEMENT_PALETTE，与桌面端图标色一致
+    const col=!pr.fromPlayer?(pr.color||'#e169c3'):(ELEMENT_PALETTE[pr.element]&&ELEMENT_PALETTE[pr.element].primary)||
+      (this.p.character==='MoonMage'?'#cde8ff':this.p.character==='Ludwig'?'#a0e6ff':'#ffc86e');
     const g=ctx.createRadialGradient(pr.x,pr.y,0,pr.x,pr.y,pr.radius*2.6);
     g.addColorStop(0,'#fff');g.addColorStop(.35,col);g.addColorStop(1,hexA(col,0));
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(pr.x,pr.y,pr.radius*2.6,0,Math.PI*2);ctx.fill();
@@ -3131,9 +3298,14 @@ class Game{
   }
   drawEffects(ctx){
     for(const a of this.chainArcs){
-      const alpha=clamp(a.life/0.18,0,1),dx=a.x2-a.x1,dy=a.y2-a.y1;
+      const alpha=clamp(finiteOr(a.life,0,'arc.life')/0.18,0,1),dx=a.x2-a.x1,dy=a.y2-a.y1;
       const len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,steps=Math.max(3,Math.floor(len/32));
-      ctx.strokeStyle='rgba(255,246,150,'+(.95*alpha)+')';ctx.lineWidth=2.6;ctx.lineCap='round';
+      // FE-P1-2 / NEW-C05：火+电火焰链弧形电弧（紫 #A855F7 外泛光 + 金黄 #FFC93C 弧线）
+      ctx.lineCap='round';
+      ctx.strokeStyle=hexA('#A855F7',.35*alpha);ctx.lineWidth=9;
+      ctx.beginPath();ctx.moveTo(a.x1,a.y1);
+      ctx.quadraticCurveTo((a.x1+a.x2)/2+nx*len*.16,(a.y1+a.y2)/2+ny*len*.16,a.x2,a.y2);ctx.stroke();
+      ctx.strokeStyle=hexA('#FFC93C',.95*alpha);ctx.lineWidth=2.6;
       ctx.beginPath();
       for(let k=0;k<=steps;k++){const f=k/steps,off=(k===0||k===steps)?0:(k%2?9:-9);
         const x=a.x1+dx*f+nx*off,y=a.y1+dy*f+ny*off;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
@@ -3203,8 +3375,92 @@ class Game{
       ctx.fillStyle=hexA(t.hurt?'#e11d48':t.crit?'#d97706':'#382a58',a);ctx.fillText(str,t.x,t.y);
     }
   }
+  // FE-P1-1 / FE-P1-2 / I-59：单元素与组合元素附魔视觉（半透明，仅绘于实体特效层）
+  drawElementEffects(ctx){
+    const targets=[];
+    for(const e of this.enemies)
+      if(e.hp>0&&e.elem)targets.push({x:e.x,y:e.y,r:(e.radius||16)+4,elem:e.elem});
+    if(this.hasBoss()&&this.boss.elem)
+      targets.push({x:this.boss.x,y:this.boss.y,r:this.boss.radius+6,elem:this.boss.elem});
+    const t=this.elapsed;
+    for(const tg of targets){
+      const v=resolveElementVisual(tg.elem);
+      if(!v.effects.length)continue;
+      const a=v.alpha,r=tg.r;
+      ctx.save();ctx.translate(tg.x,tg.y);
+      // 主色半透明泛光
+      const glow=ctx.createRadialGradient(0,0,r*.2,0,0,r*1.8);
+      glow.addColorStop(0,hexA(v.primaryColor,a*.55));
+      glow.addColorStop(.6,hexA(v.primaryColor,a*.22));
+      glow.addColorStop(1,hexA(v.primaryColor,0));
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,r*1.8,0,Math.PI*2);ctx.fill();
+      if(v.priority==='Fire+Lightning'){
+        // 火+电：金黄 #FFC93C + 紫 #A855F7 外泛光与火焰链弧形电弧
+        ctx.strokeStyle=hexA(v.secondaryColor,a*1.3);ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(0,0,r*1.35,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle=hexA(v.primaryColor,a*1.6);ctx.lineWidth=2;
+        for(let k=0;k<2;++k){const start=t*2.6+k*Math.PI;
+          ctx.beginPath();ctx.arc(0,0,r*1.15,start,start+1.4);ctx.stroke();}
+      }
+      for(const fx of v.effects){
+        if(fx==='fire_glow'||fx==='particles'){
+          for(let i=0;i<5;++i){const ang=t*1.8+i*1.256,rr=r*(.55+.35*Math.sin(t*3+i));
+            ctx.fillStyle=hexA(i%2?v.secondaryColor:v.primaryColor,a*1.4);
+            ctx.beginPath();ctx.arc(Math.cos(ang)*rr,Math.sin(ang)*rr-r*.35,2.2,0,Math.PI*2);ctx.fill();}
+        }else if(fx==='acid_aura'){
+          // D-01：冰+酸双层持续光环，无 brittle 爆发语义
+          ctx.strokeStyle=hexA(v.primaryColor,a*1.2);ctx.lineWidth=1.8;
+          ctx.beginPath();ctx.arc(0,0,r*1.15,0,Math.PI*2);ctx.stroke();
+          ctx.strokeStyle=hexA(v.secondaryColor,a*1.35);ctx.lineWidth=2.2;
+          ctx.beginPath();ctx.arc(0,0,r*1.42,0,Math.PI*2);ctx.stroke();
+        }else if(fx==='frost_ring'){
+          ctx.strokeStyle=hexA(v.secondaryColor,a*1.4);ctx.lineWidth=1.6;
+          ctx.beginPath();ctx.arc(0,0,r*1.1,0,Math.PI*2);ctx.stroke();
+          for(let i=0;i<6;++i){const ang=i*Math.PI/3+t*.3;
+            ctx.beginPath();ctx.moveTo(Math.cos(ang)*r*.75,Math.sin(ang)*r*.75);
+            ctx.lineTo(Math.cos(ang)*r*1.25,Math.sin(ang)*r*1.25);ctx.stroke();}
+        }else if(fx==='arc'){
+          ctx.strokeStyle=hexA(v.primaryColor,a*1.5);ctx.lineWidth=2;ctx.beginPath();
+          for(let i=0;i<=6;++i){const ang=t*3+i*Math.PI/3,rr=i%2?r*.9:r*1.3;
+            const x=Math.cos(ang)*rr,y=Math.sin(ang)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+          ctx.stroke();
+        }else if(fx==='bubbles'||fx==='burn_boost'||fx==='steam'){
+          for(let i=0;i<4;++i){const ang=i*1.57-t*.9,rr=r*(.7+.2*Math.sin(t*2+i));
+            ctx.strokeStyle=hexA(i%2?v.primaryColor:v.secondaryColor,a*1.4);ctx.lineWidth=1.3;
+            ctx.beginPath();ctx.arc(Math.cos(ang)*rr,Math.sin(ang)*rr,3+(i%2),0,Math.PI*2);ctx.stroke();}
+        }else if(fx==='shock_spread'||fx==='flame_chain_arc'){
+          ctx.strokeStyle=hexA(v.secondaryColor,a*1.2);ctx.lineWidth=1.8;ctx.beginPath();
+          ctx.arc(0,0,r*1.32,0,Math.PI*2);ctx.stroke();
+          ctx.strokeStyle=hexA(v.primaryColor,a*1.5);ctx.lineWidth=2;
+          for(let k=0;k<2;++k){const start=t*2.6+k*Math.PI;
+            ctx.beginPath();ctx.arc(0,0,r*1.18,start,start+1.3);ctx.stroke();}
+        }
+      }
+      ctx.restore();
+    }
+  }
+  // FE-P0-4 / I-56：HUD 显示前统一有限性校验，异常回退安全默认
+  hudNumerics(){
+    const p=this.p;
+    return {
+      hp:finiteOr(p.hp,0,'hud.hp'),maxHp:Math.max(1,finiteOr(p.maxHp,CFG.player.baseHp,'hud.maxHp')),
+      xp:finiteOr(p.xp,0,'hud.xp'),xpNeeded:Math.max(1,finiteOr(p.xpNeeded,xpForLevel(1),'hud.xpNeeded')),
+      active:Math.max(0,finiteOr(this.activeTime,0,'hud.activeTime')),
+      bossClock:Math.max(0,finiteOr(this.bossClock,0,'hud.bossClock')),
+      stage:Math.max(1,Math.round(finiteOr(this.stage,1,'hud.stage'))),
+      cd:finiteOr(this.nextBossCountdown(),0,'hud.countdown'),
+      damage:finiteOr(this.outgoingDamage(),CFG.player.baseDamage,'hud.damage'),
+      crit:clamp(finiteOr(p.critChance,0,'hud.critChance'),0,1),
+      interval:Math.max(0.01,finiteOr(this.attackInterval(),CFG.player.autoAttackInterval,'hud.interval')),
+      defense:clamp(finiteOr(p.defense,0,'hud.defense'),0,CFG.stats.playerDefenseCap),
+      dodge:clamp(finiteOr(p.dodge,0,'hud.dodge'),0,CFG.stats.playerDodgeCap),
+      lifesteal:clamp(finiteOr(p.lifesteal,0,'hud.lifesteal'),0,CFG.player.lifestealCap),
+      healCap:Math.max(0,finiteOr(this.healPerSecCap(),0,'hud.healCap')),
+      fusionBonus:clamp(finiteOr(this.p.fusionBonus,CFG.element.fusionBonus,'hud.fusionBonus'),0,1)
+    };
+  }
   drawHud(ctx,vw,vh){
-    let mobile=isMobileView(),p=this.p;
+    let mobile=isMobileView(),p=this.p,hn=this.hudNumerics();
     if(mobile){
       const bx=10,by=8,bw=204,bh=36;
       ctx.fillStyle='rgba(255,253,255,.82)';ctx.strokeStyle='rgba(166,146,220,.55)';ctx.lineWidth=1;
@@ -3214,21 +3470,21 @@ class Game{
       ctx.fillStyle='#5c3876';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(String(p.level),bx+16,by+18);
       const ax=bx+32,aw=bw-38;
-      bar(ctx,ax,by+5,aw,11,p.hp/Math.max(1,p.maxHp),'#ff7a96','#ffb882');
-      bar(ctx,ax,by+20,aw,11,p.xp/Math.max(1,p.xpNeeded),'#6ec8ff','#bc9bff');
+      bar(ctx,ax,by+5,aw,11,hn.hp/hn.maxHp,'#ff7a96','#ffb882');
+      bar(ctx,ax,by+20,aw,11,hn.xp/hn.xpNeeded,'#6ec8ff','#bc9bff');
       ctx.fillStyle='#362a54';ctx.font='bold 8px sans-serif';
-      ctx.fillText('♥ '+Math.ceil(p.hp)+'/'+Math.ceil(p.maxHp),ax+aw/2,by+10.5);
-      ctx.fillText('★ '+Math.floor(p.xp)+'/'+p.xpNeeded,ax+aw/2,by+25.5);
+      ctx.fillText('♥ '+Math.ceil(hn.hp)+'/'+Math.ceil(hn.maxHp),ax+aw/2,by+10.5);
+      ctx.fillText('★ '+Math.floor(hn.xp)+'/'+hn.xpNeeded,ax+aw/2,by+25.5);
       let y=by+bh+4;
-      const cd=this.nextBossCountdown(),mm=String(Math.floor(this.activeTime/60)).padStart(2,'0'),
-        ss=String(Math.floor(this.activeTime%60)).padStart(2,'0');
-      const bm=String(Math.floor(this.bossClock/60)).padStart(2,'0'),
-        bs=String(Math.floor(this.bossClock%60)).padStart(2,'0');
+      const cd=hn.cd,mm=String(Math.floor(hn.active/60)).padStart(2,'0'),
+        ss=String(Math.floor(hn.active%60)).padStart(2,'0');
+      const bm=String(Math.floor(hn.bossClock/60)).padStart(2,'0'),
+        bs=String(Math.floor(hn.bossClock%60)).padStart(2,'0');
       const cdTxt=cd<0?'全部登场':String(Math.floor(cd/60)).padStart(2,'0')+':'+String(Math.floor(cd%60)).padStart(2,'0');
       ctx.fillStyle='rgba(255,253,255,.78)';ctx.strokeStyle='rgba(170,130,235,.5)';ctx.lineWidth=1;
       roundRect(ctx,bx,y,150,36,6);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 9px sans-serif';
-      ctx.fillText('第'+this.stage+'关 实际 '+mm+':'+ss,bx+6,y+10);
+      ctx.fillText('第'+hn.stage+'关 实际 '+mm+':'+ss,bx+6,y+10);
       ctx.fillText('刷新 '+bm+':'+bs+(this.hasBoss()?' 暂停':' · 下位 '+cdTxt),bx+6,y+26);
       y+=40;
       let zoneHint='',zoneColor='#1e78be';
@@ -3262,8 +3518,9 @@ class Game{
         roundRect(ctx,bbx,bby,bbw,38,8);ctx.fill();ctx.stroke();
         ctx.fillStyle=b.color||'#922e42';ctx.font='bold 9px sans-serif';ctx.textAlign='center';
         ctx.fillText('✦ '+(b.name||'首领')+' · 阶段'+b.phase+(b.enraged?' [狂暴]':''),bbx+bbw/2,bby+11);
-        bar(ctx,bbx+10,bby+17,bbw-20,10,b.hp/Math.max(1,b.maxHp),'#f43f5e','#fb923c');
-        if(b.kind==='Shield'&&b.maxShield>0)bar(ctx,bbx+10,bby+29,bbw-20,6,b.shield/b.maxShield,'#38bdf8','#7dd3fc');
+        bar(ctx,bbx+10,bby+17,bbw-20,10,finiteOr(b.hp,0,'hud.bossHp')/Math.max(1,finiteOr(b.maxHp,1,'hud.bossMaxHp')),'#f43f5e','#fb923c');
+        if(b.kind==='Shield'&&finiteOr(b.maxShield,0,'hud.bossMaxShield')>0)
+          bar(ctx,bbx+10,bby+29,bbw-20,6,finiteOr(b.shield,0,'hud.bossShield')/b.maxShield,'#38bdf8','#7dd3fc');
       }
       if(this.paused){ctx.fillStyle='rgba(15,10,28,.45)';ctx.fillRect(0,0,vw,vh);}
       return;
@@ -3282,11 +3539,11 @@ class Game{
     ctx.fillText(String(p.level),bcx,bcy);
     const barX=bx+(mobile?50:62),barW=bw-(mobile?60:76);
     const barH=mobile?15:18,barY1=by+(mobile?9:12),barY2=by+(mobile?34:42);
-    bar(ctx,barX,barY1,barW,barH,p.hp/Math.max(1,p.maxHp),'#ff7a96','#ffb882');
-    bar(ctx,barX,barY2,barW,barH,p.xp/Math.max(1,p.xpNeeded),'#6ec8ff','#bc9bff');
+    bar(ctx,barX,barY1,barW,barH,hn.hp/hn.maxHp,'#ff7a96','#ffb882');
+    bar(ctx,barX,barY2,barW,barH,hn.xp/hn.xpNeeded,'#6ec8ff','#bc9bff');
     ctx.fillStyle='#362a54';ctx.font='bold '+(mobile?10:11)+'px sans-serif';
-    ctx.fillText('♥ '+Math.ceil(p.hp)+' / '+Math.ceil(p.maxHp),barX+barW/2,barY1+barH/2);
-    ctx.fillText('★ '+Math.floor(p.xp)+' / '+p.xpNeeded,barX+barW/2,barY2+barH/2);
+    ctx.fillText('♥ '+Math.ceil(hn.hp)+' / '+Math.ceil(hn.maxHp),barX+barW/2,barY1+barH/2);
+    ctx.fillText('★ '+Math.floor(hn.xp)+' / '+hn.xpNeeded,barX+barW/2,barY2+barH/2);
     let badgeY=by+bh+6;
     if(p.buff){ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#e09132';ctx.lineWidth=1.5;
       roundRect(ctx,bx,badgeY,Math.min(mobile?bw:190,bw),26,8);ctx.fill();ctx.stroke();
@@ -3310,32 +3567,35 @@ class Game{
     }
     // 关卡 / 游戏总时间 / 下个首领倒计时
     {
-      const cd=this.nextBossCountdown(),mm=String(Math.floor(this.activeTime/60)).padStart(2,'0'),
-        ss=String(Math.floor(this.activeTime%60)).padStart(2,'0');
-      const bm=String(Math.floor(this.bossClock/60)).padStart(2,'0'),
-        bs=String(Math.floor(this.bossClock%60)).padStart(2,'0');
+      const cd=hn.cd,mm=String(Math.floor(hn.active/60)).padStart(2,'0'),
+        ss=String(Math.floor(hn.active%60)).padStart(2,'0');
+      const bm=String(Math.floor(hn.bossClock/60)).padStart(2,'0'),
+        bs=String(Math.floor(hn.bossClock%60)).padStart(2,'0');
       const cdTxt=cd<0?'首领已全部登场':'下位首领 '+String(Math.floor(cd/60)).padStart(2,'0')+':'+String(Math.floor(cd%60)).padStart(2,'0');
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='#aa82eb';ctx.lineWidth=1.5;
       roundRect(ctx,bx,badgeY,mobile?bw:300,44,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold '+(mobile?10:11)+'px sans-serif';
-      ctx.fillText('第 '+this.stage+' 关 · 实际游戏时间 '+mm+':'+ss,bx+8,badgeY+14);
+      ctx.fillText('第 '+hn.stage+' 关 · 实际游戏时间 '+mm+':'+ss,bx+8,badgeY+14);
       ctx.fillText('首领刷新时间 '+bm+':'+bs+(this.hasBoss()?'（暂停）':' · '+cdTxt),bx+8,badgeY+32);
     }
     if(!mobile){
       const sy=badgeY+50;
       const elTxt=p.elements.length?p.elements.join('/'):'未融合';
-      const info='伤害 '+Math.round(this.outgoingDamage())+' · 暴击 '+Math.round(p.critChance*100)+'% · 间隔 '+this.attackInterval().toFixed(2)+'s · '+elTxt;
+      const info='伤害 '+Math.round(hn.damage)+' · 暴击 '+Math.round(hn.crit*100)+'% · 间隔 '+hn.interval.toFixed(2)+'s · '+elTxt;
       ctx.fillStyle='rgba(255,252,255,.94)';ctx.strokeStyle='rgba(166,146,220,.75)';ctx.lineWidth=1.5;
       roundRect(ctx,bx,sy,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillStyle='#603e94';ctx.textAlign='left';ctx.font='bold 11px sans-serif';
       ctx.fillText(info,bx+8,sy+13);
       // CHG-06 / BAL-C07：防御/闪避上限与吸血/每秒回血上限
-      const defInfo='防御 '+Math.round(p.defense||0)+'/100 · 闪避 '+(p.dodge||0).toFixed(1)+'/50%';
+      const defInfo='防御 '+Math.round(hn.defense)+'/100 · 闪避 '+hn.dodge.toFixed(1)+'/50%';
       roundRect(ctx,bx,sy+30,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillText(defInfo,bx+8,sy+43);
-      const healInfo='吸血 '+(p.lifesteal*100).toFixed(1)+'% · 每秒回血上限 '+this.healPerSecCap().toFixed(1)+'/秒';
+      const healInfo='吸血 '+(hn.lifesteal*100).toFixed(1)+'% · 每秒回血上限 '+hn.healCap.toFixed(1)+'/秒';
       roundRect(ctx,bx,sy+60,300,26,8);ctx.fill();ctx.stroke();
       ctx.fillText(healInfo,bx+8,sy+73);
+      const fusionInfo='元素融合加成 +'+(hn.fusionBonus*100).toFixed(0)+'% · 经验倍率 x'+clamp(finiteOr(p.xpMultiplier,1,'hud.xpMultiplier'),0,CFG.player.xpMultiplierCap).toFixed(2);
+      roundRect(ctx,bx,sy+90,300,24,8);ctx.fill();ctx.stroke();
+      ctx.fillText(fusionInfo,bx+8,sy+103);
     }
     // 任务卡：桌面右上角，移动端紧凑置于状态栏下方
     const title=this.taskTitle(),prog=this.taskProgress();
@@ -3377,10 +3637,12 @@ class Game{
         '   阶段 '+b.phase+(b.enraged?' [狂暴]':'')+' · '+(b.hint||''),
         bbx+bbw/2,bby+14);
       const barX2=bbx+14,barW2=bbw-28;
-      bar(ctx,barX2,bby+26,barW2,14,b.hp/Math.max(1,b.maxHp),'#f43f5e','#fb923c');
-      if(b.kind==='Shield'&&b.maxShield>0)bar(ctx,barX2,bby+43,barW2,11,b.shield/b.maxShield,'#38bdf8','#7dd3fc');
+      const bh=finiteOr(b.hp,0,'hud.bossHp'),bmax=Math.max(1,finiteOr(b.maxHp,1,'hud.bossMaxHp'));
+      bar(ctx,barX2,bby+26,barW2,14,bh/bmax,'#f43f5e','#fb923c');
+      if(b.kind==='Shield'&&finiteOr(b.maxShield,0,'hud.bossMaxShield')>0)
+        bar(ctx,barX2,bby+43,barW2,11,finiteOr(b.shield,0,'hud.bossShield')/b.maxShield,'#38bdf8','#7dd3fc');
       else{ctx.fillStyle='#705880';ctx.font='10px sans-serif';ctx.textAlign='right';
-        ctx.fillText('HP '+Math.ceil(b.hp)+' / '+Math.ceil(b.maxHp),barX2+barW2,bby+49);}
+        ctx.fillText('HP '+Math.ceil(bh)+' / '+Math.ceil(bmax),barX2+barW2,bby+49);}
     }
     if(this.paused){ctx.fillStyle='rgba(15,10,28,.45)';ctx.fillRect(0,0,vw,vh);}
   }
@@ -3444,7 +3706,9 @@ function refreshMenuDesc(){
 }
 let needRedraw=true;
 function showOverlay(id){
-  for(const o of ['menuOverlay','cardOverlay','elementOverlay','bossDecisionOverlay','resultOverlay','pauseOverlay']){
+  // FE-P0-3 / ISS-01：记录玩家主动触发的覆盖动作上下文
+  recordFrameContext('overlay:'+(id||'none'));
+  for(const o of ['menuOverlay','cardOverlay','elementOverlay','bossDecisionOverlay','resultOverlay','pauseOverlay','historyOverlay']){
     const el=$(o);if(el)el.classList.toggle('hidden',o!==id);
   }
   needRedraw=true;
@@ -3470,12 +3734,13 @@ function startGame(reuseSeed){
 function hashText(s){let h=2166136261;for(let i=0;i<s.length;++i){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h||1;}
 function statProp(id){return id==='critDamage'?'critMultiplier':id==='xpGain'?'xpMultiplier':id;}
 function formatStat(id,v){
+  v=finiteOr(v,id==='xpGain'?1:0,'formatStat.'+id);
   switch(id){
     case 'critChance':case 'lifesteal':return (v*100).toFixed(1)+'%';
     case 'critDamage':return (v*100).toFixed(0)+'%';
-    case 'cooldownReduction':return G.attackInterval().toFixed(2)+'s';
+    case 'cooldownReduction':return finiteOr(G.attackInterval(),1,'attackInterval').toFixed(2)+'s';
     case 'regen':return v.toFixed(0)+'/秒';
-    case 'xpGain':return 'x'+v.toFixed(2);
+    case 'xpGain':return 'x'+clamp(v,0,CFG.player.xpMultiplierCap).toFixed(2);
     case 'dodge':return v.toFixed(1)+'%';
     default:return v.toFixed(1);
   }
@@ -3531,8 +3796,54 @@ function refreshUi(){
   }else hideOverlays();
 }
 G.onUi=refreshUi;
-// CE-T11 / I-55：快照不可用提示；CE-T10 / I-54：边缘标记仅作数据源，不主动弹出覆盖
-G.onSnapshotUnavailable=()=>{if(typeof alert==='function')alert('快照不可用，已开始新局');};
+// CE-T11 / I-55 / FE-T7：小提示条，不弹窗不遮挡操作栏；CE-T10 / I-54：边缘标记仅作数据源
+let toastTimer=null;
+function showToast(msg){
+  const el=$('snapshotToast');if(!el)return;
+  el.textContent=msg;el.classList.remove('hidden');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.add('hidden'),4000);
+}
+G.onSnapshotUnavailable=()=>showToast('快照不可用，已开始新局');
+
+// FE-10 / I-54 / NEW-C01/02：屏幕边缘方向标记（任务/首领），不拦截输入、不遮挡 HUD
+function renderMarkers(markers){
+  const layer=$('markerLayer');if(!layer)return;
+  layer.innerHTML='';
+  for(const m of (markers||[])){
+    if(!m.visible||!Number.isFinite(m.directionAngle))continue;
+    const safe={l:18,t:150,r:Math.max(40,(viewW||800)-350),b:Math.max(150,(viewH||600)-60)};
+    const cx=(safe.l+safe.r)/2,cy=(safe.t+safe.b)/2;
+    const ca=Math.cos(m.directionAngle),sa=Math.sin(m.directionAngle);
+    const hw=(safe.r-safe.l)/2,hh=(safe.b-safe.t)/2;
+    const tx=Math.abs(ca)>1e-4?hw/Math.abs(ca):1e9,ty=Math.abs(sa)>1e-4?hh/Math.abs(sa):1e9;
+    const k=Math.min(tx,ty),x=cx+ca*k,y=cy+sa*k;
+    const d=document.createElement('div');
+    d.style.cssText='position:absolute;left:'+x+'px;top:'+y+'px;transform:translate(-50%,-50%) rotate('+
+      (m.directionAngle*180/Math.PI)+'deg);font-size:18px;font-weight:700;opacity:.82;'+
+      'color:'+(m.targetType==='Boss'?'#f43f5e':'#d97706')+';text-shadow:0 1px 3px #fff;pointer-events:none';
+    d.textContent='➤';
+    layer.appendChild(d);
+    const label=document.createElement('div');
+    label.style.cssText='position:absolute;left:'+x+'px;top:'+(y-22)+'px;transform:translate(-50%,-50%);'+
+      'font-size:10px;font-weight:700;white-space:nowrap;opacity:.85;pointer-events:none;'+
+      'color:'+(m.targetType==='Boss'?'#f43f5e':'#d97706');
+    label.textContent=(m.targetType==='Boss'?'首领':'任务')+' '+Math.round(m.distance/40)+'m';
+    layer.appendChild(label);
+  }
+}
+G.onMarkers=renderMarkers;
+
+// FE-11 / I-53：全局首领出现时间历史，仅统计、无读档入口
+function showBossHistory(){
+  let arr=[];
+  try{const raw=localStorage.getItem(CFG.save.historyKey);const parsed=raw?JSON.parse(raw):[];
+    if(Array.isArray(arr=parsed))arr=parsed;else arr=[];}catch(e){arr=[];}
+  const lines=arr.slice(-20).map(r=>r.bossName+' ｜ 实际 '+Number(r.actualGameTime||0).toFixed(1)+'s'+
+    ' ｜ 刷新 '+Number(r.bossSpawnTime||0).toFixed(1)+'s ｜ '+r.mode+' ｜ '+r.characterId+' ｜ '+r.seed);
+  $('historyText').textContent=lines.length?lines.join('\n'):'暂无记录';
+  showOverlay('historyOverlay');
+}
 
 /* 输入 */
 function inputVector(){
@@ -3558,7 +3869,8 @@ window.addEventListener('keydown',e=>{
   else if(e.code==='Space'){if(G.p.attackType==='Melee')G.meleeSwing();else G.fireSpell();}
   else if(e.code==='ShiftLeft'||e.code==='ShiftRight')G.tryDodge(inputVector());
   else if(e.code==='Escape'){if(G.phase==='Playing'||G.paused)setPaused(!G.paused);}
-  else if(e.code==='KeyS')G.save();
+  // 已裁定：Q 存档 / S 下移；结算与无尽态按 Q 无效
+  else if(e.code==='KeyQ'){if(G.phase!=='GameOver'&&!G.endlessMode)G.save();}
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 $('menuAtkBtn').onclick=()=>{selAtk=selAtk==='Melee'?'Ranged':'Melee';refreshMenuDesc();};
@@ -3566,7 +3878,10 @@ $('menuRandomChar').onclick=()=>{const ch=CHARACTERS[Math.floor(Math.random()*CH
 $('mPause').onclick=()=>setPaused(!G.paused);
 $('mEnd').onclick=()=>{setPaused(false);G.endRun();};
 $('pResume').onclick=()=>setPaused(false);
-$('pSave').onclick=()=>{G.save();alert('本局快照已保存');};
+$('pSave').onclick=()=>{G.save();showToast('本局快照已保存');};
+$('mHistory').onclick=showBossHistory;
+$('pHistory').onclick=showBossHistory;
+$('hClose').onclick=()=>hideOverlays();
 $('pEnd').onclick=()=>{setPaused(false);G.endRun();};
 $('pMenu').onclick=()=>{setPaused(false);G.phase='Menu';showOverlay('menuOverlay');};
 $('gameVersion').textContent=VERSION;
@@ -3642,6 +3957,8 @@ function loop(now){
       needRedraw=false;
     }
   }catch(err){
+    // FE-P0-3 / ISS-01：记录复现上下文（种子/主题/实际时间/刷新时间/触发动作）
+    recordFrameContext('loopError:'+(err&&err.message||err));
     console.error('loop error',err);
   }finally{
     requestAnimationFrame(loop);

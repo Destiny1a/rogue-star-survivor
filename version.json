@@ -1,7 +1,7 @@
 {
-    "desktop": "RogueQt-v1.0.20.exe",
+    "desktop": "RogueQt-v1.0.21.exe",
     "web": "index.html",
-    "version": "v1.0.20",
-    "updated": "2026-12-28",
-    "notes": "API v1.2.0 契约包：双时间/成长窗口/全局首领历史/边缘标记/新流派/吸血平衡；战斗覆盖无异常"
+    "version": "v1.0.21",
+    "updated": "2026-12-29",
+    "notes": "API v1.3.0 契约包：D-01 元素色值/effects、D-02 四品质经验倍率子区间、I-56~I-61 有限性守卫与绘制层级/复现上下文、D-07 固定步长与上限；QTest 54/54 通过；ISS-01 复测与 NFR-06 核心侧采样证据已归档，ISS-01 待架构签核"
 }
